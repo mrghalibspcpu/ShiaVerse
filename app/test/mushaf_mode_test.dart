@@ -55,7 +55,7 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.text('ترتیبات'), findsOneWidget);
-    expect(find.text('جائیں'), findsOneWidget);
+    expect(find.text('اسی سورة میں'), findsOneWidget);
     expect(find.byType(MushafText), findsWidgets);
     expect(find.byType(PassageCard), findsNothing);
     final matn = tester.widget<RichText>(find.byKey(const ValueKey<String>('mushaf-page-1')));

@@ -12,6 +12,7 @@ assets/databases/*.sqlite3
 !app/assets/databases/mafatihdb-v4.db
 !app/assets/databases/Sahifa_Sajjadiyya_full_runtime.sqlite3
 !app/assets/databases/Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite
+!app/assets/databases/uyun_akhbar_al_rida_urdu.db
 app/assets/databases/*.db-shm
 app/assets/databases/*.db-wal
 

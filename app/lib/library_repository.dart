@@ -44,6 +44,11 @@ const Map<String, String> _bundledDatabaseUpdates = <String, String>{
       'ad65542a5d430be203500464355d67148b774632cd12b8918808998724fc4f05',
   'Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite':
       '5cfbeaad21aaca7c9cf9ded9bea514003bf22bd87345d3e55878e38003e941ce',
+  // 1.32 corrects the Urdu honourifics and mistranslations of Uyun Akhbar
+  // al-Rida. Bundling it means an existing download is replaced in place on
+  // the first launch after the update — no re-download, no lost bookmarks.
+  'uyun_akhbar_al_rida_urdu.db':
+      'c2aede4e62e58cf2a7cfe5f5bb66819fed0feab7a65b7e5c8e988677a727c690',
 };
 const int _indexPageSize = 400;
 
@@ -93,6 +98,31 @@ class StudyUnit {
 /// A footnote marker printed inside the matn: an Arabic letter followed by one
 /// or two Arabic-Indic digits, e.g. the «٢» of «الْوَالِدِ الْفَانِ٢».
 
+
+/// The CC BY-SA attribution and provenance of one encyclopaedia article.
+class EncyclopediaLicence {
+  const EncyclopediaLicence({
+    required this.license,
+    required this.licenseUrl,
+    required this.attribution,
+    this.sourceUrl,
+    this.historyUrl,
+    this.revisionId,
+  });
+
+  final String license;
+  final String licenseUrl;
+  final String attribution;
+
+  /// The Urdu Wikipedia page this article was adapted from.
+  final String? sourceUrl;
+
+  /// That page's revision history, where the authors are listed.
+  final String? historyUrl;
+
+  /// The exact revision the edition copied.
+  final String? revisionId;
+}
 
 class LibraryRepository {
   LibraryRepository();
@@ -1451,6 +1481,63 @@ class LibraryRepository {
   }
 
   // ------------------------------------------------------- encyclopedia
+
+  /// The licence and attribution an encyclopaedia article must carry.
+  ///
+  /// Every article is a CC BY-SA 4.0 work from Urdu Wikipedia. Passing the
+  /// article id returns that article's own page, history and revision links as
+  /// well, so the footer can credit the exact revision this edition copied —
+  /// which is what attribution and share-alike ask of an adapted copy.
+  Future<EncyclopediaLicence> encyclopediaLicense([int? articleId]) async {
+    const fallback = EncyclopediaLicence(
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      attribution: 'Urdu Wikipedia contributors',
+    );
+    final book = BookDefinition.byKey('athna_ashari_encyclopedia');
+    if (book == null || !_installed.contains(book.key)) return fallback;
+    try {
+      final db = await _openBook(book);
+      final rows = await db.rawQuery(
+        'SELECT key, value FROM metadata WHERE key IN (?, ?, ?)',
+        ['license', 'license_url', 'attribution'],
+      );
+      final values = <String, String>{
+        for (final row in rows) (row['key'] ?? '').toString(): (row['value'] ?? '').toString(),
+      };
+      String pick(String key, String orElse) =>
+          values[key]?.trim().isNotEmpty == true ? values[key]!.trim() : orElse;
+
+      var attribution = pick('attribution', fallback.attribution);
+      String? sourceUrl;
+      String? historyUrl;
+      String? revisionId;
+      if (articleId != null) {
+        final articles = await db.rawQuery(
+          'SELECT source_url, history_url, revision_id, attribution FROM articles WHERE id = ? LIMIT 1',
+          [articleId],
+        );
+        if (articles.isNotEmpty) {
+          final article = articles.first;
+          String field(String key) => (article[key] ?? '').toString().trim();
+          if (field('source_url').isNotEmpty) sourceUrl = field('source_url');
+          if (field('history_url').isNotEmpty) historyUrl = field('history_url');
+          if (field('revision_id').isNotEmpty) revisionId = field('revision_id');
+          if (field('attribution').isNotEmpty) attribution = field('attribution');
+        }
+      }
+      return EncyclopediaLicence(
+        license: pick('license', fallback.license),
+        licenseUrl: pick('license_url', fallback.licenseUrl),
+        attribution: attribution,
+        sourceUrl: sourceUrl,
+        historyUrl: historyUrl,
+        revisionId: revisionId,
+      );
+    } catch (_) {
+      return fallback;
+    }
+  }
 
   /// Counts shown on the نئی کتابیں page (مقالے، حصے، ماخذ).
   Future<({int articles, int sections, int references})> encyclopediaStats() async {

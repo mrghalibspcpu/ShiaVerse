@@ -364,7 +364,10 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_loading && _results.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_error != null) return ErrorPanel(error: _error!);
     if (_controller.text.trim().isEmpty) {
-      final missing = BookDefinition.all.length - widget.library.installedBooks.length;
+      final installedCount =
+          widget.library.installedBooks.where(BookDefinition.isInstallable).length;
+      final missing = (BookDefinition.installable.length - installedCount)
+          .clamp(0, BookDefinition.installable.length);
       return ListView(
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
         children: [
@@ -379,8 +382,8 @@ class _SearchScreenState extends State<SearchScreen> {
             valueListenable: widget.library.indexProgress,
             builder: (context, state, _) => Text(
               state.active
-                  ? '${widget.library.installedBooks.length} کتب دستیاب ہیں — تلاش کی فہرست تیار ہو رہی ہے'
-                  : '${widget.library.installedBooks.length} کتب کی مقامی فہرست تیار ہے',
+                  ? '$installedCount کتب دستیاب ہیں — تلاش کی فہرست تیار ہو رہی ہے'
+                  : '$installedCount کتب کی مقامی فہرست تیار ہے',
               textDirection: TextDirection.rtl,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
@@ -390,7 +393,7 @@ class _SearchScreenState extends State<SearchScreen> {
             OutlinedButton.icon(
               onPressed: widget.onOpenData,
               icon: const Icon(Icons.download_outlined),
-              label: Text('$missing کتب ابھی باقی ہیں — ڈاؤن لوڈ کریں'),
+              label: Text('${missingBooksLabel(missing)} — ڈاؤن لوڈ کریں'),
             ),
           ],
           if (_history.isNotEmpty) ...[

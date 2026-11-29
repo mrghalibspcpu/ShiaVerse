@@ -37,31 +37,6 @@ class QuranHomeScreen extends StatefulWidget {
 }
 
 class _QuranHomeScreenState extends State<QuranHomeScreen> {
-  Future<void> _openMushaf() async {
-    try {
-      final surahs = await widget.library.getSurahs();
-      if (!mounted) return;
-      if (surahs.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('قرآنِ کریم کا متن ابھی دستیاب نہیں۔')),
-        );
-        return;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(kQuranMushafKey, true);
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => SurahReaderScreen(
-          library: widget.library,
-          surah: surahs.first,
-          startInMushaf: true,
-        ),
-      ));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -94,15 +69,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                 onOpened: () {
                   if (mounted) setState(() {});
                 },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-              child: OutlinedButton.icon(
-                key: const ValueKey<String>('quran-open-mushaf'),
-                onPressed: _openMushaf,
-                icon: const Icon(Icons.auto_stories_rounded, size: 19),
-                label: const Text('مصحف موڈ — صرف عربی متن'),
               ),
             ),
             Expanded(
@@ -207,17 +173,49 @@ class _SurahListState extends State<_SurahList> {
                   children: <Widget>[
                     // The whole surah, not one verse: the button sits on the
                     // row so it never opens the reader by accident.
+                    // «مصحف» sits on the surah card itself (1.32): the
+                    // reader no longer has to open the surah in card mode
+                    // first and then switch. One tap opens this surah as a
+                    // continuous Arabic page.
+                    IconButton(
+                      key: ValueKey<String>('surah-mushaf-${surah.number}'),
+                      tooltip: 'مصحف موڈ میں پڑھیں — صرف عربی متن',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 34, height: 40),
+                      icon: Icon(
+                        Icons.auto_stories_rounded,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      onPressed: () async {
+                        // Remember the choice, exactly like the in-reader
+                        // mushaf switch does.
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool(kQuranMushafKey, true);
+                        if (!context.mounted) return;
+                        await Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => SurahReaderScreen(
+                            library: widget.library,
+                            surah: surah,
+                            startInMushaf: true,
+                          ),
+                        ));
+                      },
+                    ),
                     IconButton(
                       key: ValueKey<String>('surah-bookmark-${surah.number}'),
                       tooltip: saved ? 'محفوظات سے ہٹائیں' : 'مکمل سورة محفوظ کریں',
                       visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 34, height: 40),
                       icon: Icon(
                         saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                         color: saved ? kGold : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       onPressed: () => unawaited(_toggle(surah)),
                     ),
-                    const Icon(Icons.chevron_left),
+                    const Icon(Icons.chevron_left, size: 20),
                   ],
                 ),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -536,6 +534,66 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
     unawaited(_saveLast(_verses, record));
   }
 
+  /// The «جائیں» button of the top bar.
+  ///
+  /// Inside an open surah it keeps that surah preselected and scrolls to the
+  /// ayah in place, so jumping no longer means picking the surah again. A
+  /// target in another surah replaces the page, exactly as before. The juz and
+  /// page readers have no single surah, so they keep the original dialog.
+  Future<void> _openJump() async {
+    final number = widget.surahNumber;
+    if (number == null) {
+      await showQuranJump(context, widget.library);
+      return;
+    }
+    try {
+      final surahs = await widget.library.getSurahs();
+      if (!mounted || surahs.isEmpty) return;
+      final current = surahs.firstWhere(
+        (surah) => surah.number == number,
+        orElse: () => surahs.first,
+      );
+      await showQuranJump(
+        context,
+        widget.library,
+        current: current,
+        onTarget: (surah, verse) async {
+          if (!mounted) return;
+          if (surah.number != number) {
+            await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+              builder: (_) => SurahReaderScreen(
+                library: widget.library,
+                surah: surah,
+                initialRecordId: verse.recordId,
+                startInMushaf: _mushafMode,
+              ),
+            ));
+            return;
+          }
+          final index = _mushafMode
+              ? _mushafGroups.indexWhere(
+                  (group) => group.verses.any((item) => item.recordId == verse.recordId))
+              : _verses.indexWhere((item) => item.recordId == verse.recordId);
+          if (index < 0) return;
+          setState(() => _initialIndex = index);
+          if (!_itemScrollController.isAttached) return;
+          _itemScrollController.scrollTo(
+            index: _mushafMode ? index : index + (widget.bismillah ? 1 : 0),
+            duration: const Duration(milliseconds: 460),
+            curve: Curves.easeInOutCubic,
+            alignment: 0.04,
+          );
+          _lastSavedRecord = verse.recordId;
+          unawaited(_saveLast(_verses, verse.recordId));
+        },
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+  }
+
   Future<void> _saveMushafMode(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(kQuranMushafKey, value);
@@ -625,14 +683,18 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
           }),
         readerDisplayActions(context, color: palette.accent),
         TextButton.icon(
-          onPressed: () => showQuranJump(context, widget.library),
+          key: const ValueKey<String>('quran-reader-jump'),
+          onPressed: _openJump,
           style: TextButton.styleFrom(
             foregroundColor: palette.accent,
             padding: const EdgeInsets.symmetric(horizontal: 5),
             minimumSize: const Size(0, 40),
           ),
           icon: const Icon(Icons.my_location, size: 18),
-          label: const Text('جائیں', style: TextStyle(fontSize: 13)),
+          label: Text(
+            widget.surahNumber == null ? 'جائیں' : 'اسی سورة میں',
+            style: const TextStyle(fontSize: 13),
+          ),
         ),
       ],
       headerAction: OutlinedButton.icon(
@@ -903,18 +965,36 @@ class _Bismillah extends StatelessWidget {
   }
 }
 
-/// Available from the Quran index and every surah/juz/page reader.
-Future<void> showQuranJump(BuildContext context, LibraryRepository library) async {
+/// Opens the jump dialog from the Quran index and every surah/juz/page reader.
+///
+/// [current] is the surah already on the screen. It is preselected, so inside
+/// an open surah the reader only types the ayah — choosing the surah again was
+/// the complaint. [onTarget] lets the open reader scroll to the ayah in place;
+/// without it the target opens as a new surah page (used by the index, and by
+/// the juz/page readers that have no single surah of their own).
+Future<void> showQuranJump(
+  BuildContext context,
+  LibraryRepository library, {
+  QuranSurah? current,
+  Future<void> Function(QuranSurah surah, Passage verse)? onTarget,
+}) async {
   try {
     final surahs = await library.getSurahs();
     if (!context.mounted || surahs.isEmpty) return;
     final controller = TextEditingController(text: '1');
-    var selected = surahs.first;
+    var selected = current != null &&
+            surahs.any((surah) => surah.number == current.number)
+        ? surahs.firstWhere((surah) => surah.number == current.number)
+        : surahs.first;
     String? error;
     final target = await showDialog<({QuranSurah surah, int verse})>(
       context: context,
       builder: (context) => StatefulBuilder(builder: (context, setState) => AlertDialog(
-        title: const JustifiedText('سورہ / آیت پر جائیں'),
+        title: JustifiedText(
+          current == null
+              ? 'سورہ / آیت پر جائیں'
+              : 'سورة ${selected.displayTitle} — آیت پر جائیں',
+        ),
         content: SizedBox(width: 320, child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButton<int>(value: selected.number, isExpanded: true,
             items: [for (final surah in surahs) DropdownMenuItem(value: surah.number,
@@ -924,7 +1004,12 @@ Future<void> showQuranJump(BuildContext context, LibraryRepository library) asyn
               error = null;
             })),
           TextField(controller: controller, keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: 'آیت نمبر (۱ تا ${selected.verseCount})', errorText: error),
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'آیت نمبر (۱ تا ${selected.verseCount})',
+              errorText: error,
+              helperText: current == null ? null : 'سورة پہلے سے منتخب ہے — صرف آیت لکھیں',
+            ),
             textDirection: TextDirection.rtl),
         ])),
         actions: [
@@ -946,6 +1031,10 @@ Future<void> showQuranJump(BuildContext context, LibraryRepository library) asyn
     final verse = await library.getQuranVerse(target.surah.number, target.verse);
     if (!context.mounted) return;
     if (verse == null) throw StateError('آیت دستیاب نہیں');
+    if (onTarget != null) {
+      await onTarget(target.surah, verse);
+      return;
+    }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SurahReaderScreen(
       library: library, surah: target.surah, initialRecordId: verse.recordId)));
   } catch (error) {

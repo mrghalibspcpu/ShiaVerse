@@ -14,7 +14,9 @@ import 'highlighted_text.dart';
 /// Reader appearance shared by every collection.
 class ReaderPreferences {
   const ReaderPreferences({
-    this.palette = ReaderPalette.paper,
+    // Dark by default (1.32): the night page is the reading page unless the
+    // reader has picked another in «مطالعے کا انداز».
+    this.palette = ReaderPalette.night,
     this.fontScale = 1.0,
     this.script = 'both',
   });
@@ -55,6 +57,75 @@ class ReaderPreferences {
         fontScale: fontScale ?? this.fontScale,
         script: script ?? this.script,
       );
+
+  /// True while the Arabic matn is drawn.
+  bool get arabicVisible => script != 'urdu';
+
+  /// Flips the Arabic matn on or off, keeping the translation visible.
+  ReaderPreferences toggleArabic() =>
+      copyWith(script: arabicVisible ? 'urdu' : 'both');
+}
+
+/// The Arabic-matn switch that sits in the reader's top bar next to the
+/// scroll and full-screen buttons.
+///
+/// It flips between «عربی + اردو» and «صرف اردو» for every book that carries a
+/// matn — the hadith books, Nahj al-Balagha and Mafatih. The Quran has its own
+/// mushaf switch and the encyclopaedia has no Arabic, so neither shows this.
+class ReaderScriptToggle extends StatelessWidget {
+  const ReaderScriptToggle({
+    super.key,
+    required this.preferences,
+    required this.onChanged,
+  });
+
+  final ReaderPreferences preferences;
+  final ValueChanged<ReaderPreferences> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final showing = preferences.arabicVisible;
+    return IconButton(
+      key: const ValueKey<String>('reader-arabic-toggle'),
+      tooltip: showing ? 'عربی متن چھپائیں' : 'عربی متن دکھائیں',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 38, height: 40),
+      color: preferences.palette.accent,
+      onPressed: () {
+        final next = preferences.toggleArabic();
+        onChanged(next);
+        unawaited(next.saveScript(next.script));
+      },
+      icon: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          const Text(
+            'ع',
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: kArabicFont,
+              fontSize: 20,
+              height: 1.0,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (!showing)
+            Transform.rotate(
+              angle: 0.785398, // 45°: a struck-through glyph means "off".
+              child: Container(
+                width: 24,
+                height: 1.6,
+                decoration: BoxDecoration(
+                  color: preferences.palette.accent,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// One compact appearance button instead of three competing app-bar buttons.
@@ -141,6 +212,14 @@ class _ReaderAppearanceSheetState extends State<_ReaderAppearanceSheet> {
     unawaited(_preferences.savePalette(palette));
   }
 
+  /// The Arabic-matn switch of the appearance sheet. It is the same choice as
+  /// the «ع» button in the top bar, saved under the same key.
+  void _script(String script) {
+    setState(() => _preferences = _preferences.copyWith(script: script));
+    widget.onChanged(_preferences);
+    unawaited(_preferences.saveScript(script));
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _preferences.palette;
@@ -207,6 +286,23 @@ class _ReaderAppearanceSheetState extends State<_ReaderAppearanceSheet> {
                     icon: const Icon(Icons.text_increase),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Text('عربی متن', style: TextStyle(fontSize: 16, color: palette.foreground)),
+                  const Spacer(),
+                  Switch(
+                    key: const ValueKey<String>('reader-arabic-switch'),
+                    value: _preferences.arabicVisible,
+                    activeTrackColor: palette.accent,
+                    onChanged: (value) => _script(value ? 'both' : 'urdu'),
+                  ),
+                ],
+              ),
+              Text(
+                'چھپانے پر صرف اردو ترجمہ رہتا ہے؛ انتخاب محفوظ رہتا ہے۔',
+                style: TextStyle(fontSize: 11.5, height: 1.5, color: palette.accent),
               ),
               const SizedBox(height: 12),
               Text('صفحے کا رنگ', style: TextStyle(fontSize: 16, color: palette.foreground)),

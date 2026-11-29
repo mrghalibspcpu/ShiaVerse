@@ -298,6 +298,34 @@ void main() {
     });
   });
 
+  group('the download counter counts only published books', () {
+    test('the retired Khamenei definition is not a pending download', () {
+      // It stays in `all` so old bookmarks/links resolve, but the app cannot
+      // download it: counting it left «۱ کتاب ابھی باقی ہے» on a phone that
+      // had every published book.
+      expect(BookDefinition.byKey('khamenei'), isNotNull);
+      expect(BookDefinition.isInstallable(BookDefinition.byKey('khamenei')!), isFalse);
+      expect(
+        BookDefinition.installable.map((book) => book.key),
+        isNot(contains('khamenei')),
+      );
+      expect(BookDefinition.installable, hasLength(BookDefinition.all.length - 1));
+      expect(
+        BookDefinition.installable.every(BookDefinition.isInstallable),
+        isTrue,
+      );
+    });
+
+    test('Urdu counts one book differently from many', () {
+      expect(missingBooksLabel(0), isEmpty);
+      expect(missingBooksLabel(1), 'ایک کتاب ابھی باقی ہے');
+      expect(missingBooksLabel(1), isNot(contains('کتب')));
+      expect(missingBooksLabel(3), '3 کتب ابھی باقی ہیں');
+      expect(installedBooksLabel(1), 'ایک کتاب نصب ہے');
+      expect(installedBooksLabel(19), '19 کتب نصب ہیں');
+    });
+  });
+
   group('source links', () {
     test('a fatawa passage knows the page it came from', () {
       final passage = Passage.fromMap({

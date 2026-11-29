@@ -190,6 +190,21 @@ class BookDefinition {
   static List<BookDefinition> get hadithBooks =>
       all.where((book) => book.source == CorpusSource.hadith).toList();
 
+  /// The books the app can actually put on the phone.
+  ///
+  /// Khamenei's fatawa file is no longer published — the marja is not offered
+  /// in **دینی مسائل** — but its [BookDefinition] stays in [all] so an older
+  /// install's bookmarks, notes and saved links keep resolving. It must never
+  /// be counted in "how many books are still missing": doing that left a
+  /// permanent «۱ کتاب ابھی باقی ہے» strip on a phone that had downloaded
+  /// everything, which is exactly the report that produced this list.
+  static List<BookDefinition> get installable =>
+      all.where((book) => book.key != 'khamenei').toList();
+
+  /// True when the book is part of the published catalogue and can be
+  /// downloaded or bundled.
+  static bool isInstallable(BookDefinition book) => book.key != 'khamenei';
+
   /// Books added after the original corpus, shown under **Xplore → نئی کتابیں**
   /// instead of the home rail. The encyclopaedia is the first of them; adding
   /// another is one more entry here.
@@ -211,6 +226,21 @@ class BookDefinition {
     }
     return null;
   }
+}
+
+/// «۱ کتاب ابھی باقی ہے» / «۳ کتب ابھی باقی ہیں» — Urdu counts the noun after
+/// one and two differently, and a phone that is fully downloaded must never
+/// show the strip at all.
+String missingBooksLabel(int missing) {
+  if (missing <= 0) return '';
+  if (missing == 1) return 'ایک کتاب ابھی باقی ہے';
+  return '$missing کتب ابھی باقی ہیں';
+}
+
+/// «۱۹ کتب نصب ہیں» — never «۱ کتب».
+String installedBooksLabel(int installed) {
+  if (installed == 1) return 'ایک کتاب نصب ہے';
+  return '$installed کتب نصب ہیں';
 }
 
 class ReaderTarget {

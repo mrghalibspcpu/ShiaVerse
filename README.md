@@ -1,22 +1,26 @@
 # ShiaVerse
 
-## Current release: 1.31.0+10046
+## Current release: 1.32.0+10047
 
-**عیون اخبار الرضا (ع)** joins the shelf as the eleventh hadith book (954
-narrations in 70 chapter groups across two volumes), and **قرآنِ کریم** ships the
-Inzaal-ul-Quran edition with its audited Urdu translation and tafsir. The home
-page now paints a three-stop gradient instead of the light wallpaper photograph,
-the reader's redundant «تصدیق کے لیے اصل سرکاری صفحہ» heading is gone, and the
-mini prayer location row is tappable end to end with an animated beacon — plus a
-one-time location prompt for installs that only ever stored an IP or fallback
-fix. **روزانہ مطالعہ** gains shelf grouping, search, a typed plan length, adding
-or removing books without losing progress, and a day picker that opens any plan
-day's portion. The Tasbeeh dial's buttons are symmetric on their ring, its
-progress ring eases to each value, and a completed wird flashes once. Prayer
-alerts gain a **CC0 1.0** vocal Short Azan (15.6 s) as the default sound with the
-soft chime still selectable, remembered, and previewable. See
-[`docs/shiaverse-1-31-update.md`](docs/shiaverse-1-31-update.md) for data hashes,
-layout behavior, and migration details.
+**عیون اخبار الرضا (ع)** returns with a repaired Urdu text — correct salawat and
+salam on every name, wrong «رضی اللہ عنہ/رحمہ اللہ» uses fixed, and concrete
+mistransliterations corrected across 711 of its 954 narrations — and the
+corrected database replaces an existing download in place on first launch, so
+bookmarks and reading positions survive the update. Every non-Quran reader now
+carries an **عربی متن** switch next to its scroll controls, while the Quran
+gains a **مصحف** button inside each surah's card and an in-place «جائیں» jump.
+The home page no longer claims a book is missing once the shelf is complete.
+Encyclopaedia articles now carry a full **CC BY-SA 4.0** provenance card
+(authors, source, revision, licence, changes, share-alike), and the
+encyclopaedia's licence question is answered in
+[`docs/isna-ashri-encyclopedia-licensing.md`](docs/isna-ashri-encyclopedia-licensing.md).
+**چاند کی رویت** is rebuilt as an observation console: a live phase dial, the
+sighting evening on one rail, and a segmented Odeh gauge. The dark theme stays
+the default everywhere. See
+[`docs/shiaverse-1-32-update.md`](docs/shiaverse-1-32-update.md) for hashes,
+the new versionCode (10047), and upgrade behavior, and
+[`docs/uyun-urdu-review-1-32.md`](docs/uyun-urdu-review-1-32.md) for the review
+method and its remaining limits.
 
 ## Historical update: 1.24 — the lens plate, a third marja, the notes in their place
 
@@ -583,8 +587,9 @@ downloads each database on demand:
 5. `LibraryRepository.refreshAfterInstall()` picks the new book up and appends it
    to the search index without rebuilding what is already there.
 
-Books can also be bundled at build time (see below). ShiaVerse 1.31 bundles
-Mafatih, Sahifa Sajjadiyya, and Sahifa Alawiyya; their pinned hashes replace
+Books can also be bundled at build time (see below). ShiaVerse 1.32 bundles
+Mafatih, Sahifa Sajjadiyya, Sahifa Alawiyya, and the corrected Uyun Akhbar
+al-Rida; their pinned hashes replace
 stale installed copies on first launch after the update. For other books, an existing local file is left alone,
 and a missing book stays available for download instead of failing the app.
 

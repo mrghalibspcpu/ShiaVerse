@@ -99,9 +99,14 @@ class _HomeNoticeStrip extends StatelessWidget {
     return ValueListenableBuilder<IndexBuildState>(
       valueListenable: library.indexProgress,
       builder: (context, state, _) {
-        final total = BookDefinition.all.length;
-        final installed = library.installedBooks.length;
-        final missing = total - installed;
+        // Only published books count: the retired Khamenei definition stays
+        // resolvable but is not a download, so it must not keep this strip
+        // alive on a fully downloaded phone.
+        final total = BookDefinition.installable.length;
+        final installed = library.installedBooks
+            .where(BookDefinition.isInstallable)
+            .length;
+        final missing = (total - installed).clamp(0, total);
         if (missing <= 0 && !state.active) return const SizedBox.shrink();
         final scheme = Theme.of(context).colorScheme;
         return Padding(
@@ -112,7 +117,7 @@ class _HomeNoticeStrip extends StatelessWidget {
                 Expanded(
                   child: _NoticeChip(
                     icon: Icons.download_rounded,
-                    label: installed == 0 ? 'ڈیٹا ڈاؤن لوڈ کریں' : '$missing کتب ابھی باقی ہیں',
+                    label: installed == 0 ? 'ڈیٹا ڈاؤن لوڈ کریں' : missingBooksLabel(missing),
                     onTap: onOpenData,
                     color: kGold,
                     ink: kForest,
@@ -768,7 +773,16 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
       onPreferencesChanged: (value) => setState(() => _preferences = value),
       fullScreen: readerFullScreen,
       overlay: readerDisplayOverlay(context),
-      actions: <Widget>[readerDisplayActions(context, color: palette.accent)],
+      actions: <Widget>[
+        // Encyclopaedia articles are Urdu prose, so the matn switch would
+        // blank the page; every Arabic-bearing book gets it.
+        if (widget.book.source != CorpusSource.encyclopedia)
+          ReaderScriptToggle(
+            preferences: _preferences,
+            onChanged: (value) => setState(() => _preferences = value),
+          ),
+        readerDisplayActions(context, color: palette.accent),
+      ],
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -818,6 +832,12 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
                                   book: widget.book,
                                   articleId: articleId,
                                 ),
+                              if (related)
+                                EncyclopediaLicenseNote(
+                                  library: widget.library,
+                                  book: widget.book,
+                                  articleId: articleId,
+                                ),
                               if (hasSectionNav)
                                 ReaderPrevNextBar(
                                   key: const ValueKey<String>('reader-section-prev-next'),
@@ -856,6 +876,133 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
                       },
                       ),
                     ),
+    );
+  }
+}
+
+/// The licence card under an encyclopaedia article.
+///
+/// CC BY-SA 4.0 asks for three things a bare «source» link does not give: the
+/// authors, the licence itself, and a statement that the text was changed.
+/// The card names all three, links the licence deed and the article's own
+/// revision history, and repeats the edition's attribution string from the
+/// database instead of hard-coding it here.
+class EncyclopediaLicenseNote extends StatelessWidget {
+  const EncyclopediaLicenseNote({
+    super.key,
+    required this.library,
+    required this.book,
+    required this.articleId,
+  });
+
+  final LibraryRepository library;
+  final BookDefinition book;
+  final int articleId;
+
+  Future<void> _open(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<EncyclopediaLicence>(
+      future: library.encyclopediaLicense(articleId),
+      builder: (context, snapshot) {
+        final licence = snapshot.data ??
+            const EncyclopediaLicence(
+              license: 'CC BY-SA 4.0',
+              licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+              attribution: 'Urdu Wikipedia contributors',
+            );
+        return Container(
+          key: const ValueKey<String>('encyclopedia-license'),
+          margin: const EdgeInsets.only(top: 6, bottom: 14),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.42),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(Icons.copyright_rounded, size: 16, color: scheme.secondary),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: JustifiedText(
+                      'ماخذ و لائسنس',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  Text(
+                    licence.license,
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.secondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                licence.attribution,
+                style: TextStyle(fontSize: 10.5, height: 1.5, color: scheme.onSurfaceVariant),
+              ),
+              if (licence.revisionId != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  'نقل کردہ نسخہ: ${licence.revisionId}',
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+              ],
+              const SizedBox(height: 6),
+              JustifiedText(
+                'اس ایپ میں متن کو حصوں میں ترتیب دیا گیا، ویکی کے رموز، سانچے اور '
+                'ترمیمی کوڈ ہٹائے گئے؛ الفاظ کا مفہوم تبدیل نہیں کیا گیا۔ '
+                'تبدیلیوں کے ساتھ یہ حصہ بھی ${licence.license} کے تحت ہی پیش کیا جاتا ہے۔',
+                style: TextStyle(fontSize: 11.5, height: 1.6, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('encyclopedia-license-link'),
+                    onPressed: () => unawaited(_open(licence.licenseUrl)),
+                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                    icon: const Icon(Icons.gavel_rounded, size: 15),
+                    label: const Text('لائسنس', style: TextStyle(fontSize: 12)),
+                  ),
+                  if (licence.sourceUrl != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('encyclopedia-source-link'),
+                      onPressed: () => unawaited(_open(licence.sourceUrl!)),
+                      style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: const Text('اصل مضمون', style: TextStyle(fontSize: 12)),
+                    ),
+                  if (licence.historyUrl != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('encyclopedia-history-link'),
+                      onPressed: () => unawaited(_open(licence.historyUrl!)),
+                      style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                      icon: const Icon(Icons.history_rounded, size: 15),
+                      label: const Text('ترمیم کی تاریخ', style: TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

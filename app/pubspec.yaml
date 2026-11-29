@@ -3,7 +3,7 @@ publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, Sahifa Sajjadiyya & Alawiyya, Nahj al-Balagha, and 11 hadith books.
 # The number after + is Android versionCode. It must stay above the previous
 # 1.30.2 release (10045) so this APK installs as an update without uninstalling.
-version: 1.31.0+10046
+version: 1.32.0+10047
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

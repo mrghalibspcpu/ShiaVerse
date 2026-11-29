@@ -143,6 +143,7 @@ class ManifestTests(unittest.TestCase):
             "mafatihdb-v4.db",
             "Sahifa_Sajjadiyya_full_runtime.sqlite3",
             "Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite",
+            "uyun_akhbar_al_rida_urdu.db",
         ):
             with self.subTest(name):
                 path = app_assets / name
@@ -161,7 +162,7 @@ class ManifestTests(unittest.TestCase):
         )
         self.assertIsNotNone(block_match, "_bundledDatabaseUpdates missing in library_repository.dart")
         pairs = re.findall(r"'([^']+)'\s*:\s*'([0-9a-f]{64})'", block_match.group(1))
-        self.assertEqual(len(pairs), 3, f"Expected 3 bundled DB updates, got {pairs}")
+        self.assertEqual(len(pairs), 4, f"Expected 4 bundled DB updates, got {pairs}")
         by_name = {entry["name"]: entry for entry in self.manifest["databases"]}
         app_assets = ROOT / "app" / "assets" / "databases"
         for name, dart_hash in pairs:

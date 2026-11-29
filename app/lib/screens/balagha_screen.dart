@@ -374,7 +374,13 @@ class _BalaghaPassageListState extends State<_BalaghaPassageList> with ReaderDis
       onPreferencesChanged: (value) => setState(() => _preferences = value),
       fullScreen: readerFullScreen,
       overlay: readerDisplayOverlay(context),
-      actions: <Widget>[readerDisplayActions(context, color: palette.accent)],
+      actions: <Widget>[
+        ReaderScriptToggle(
+          preferences: _preferences,
+          onChanged: (value) => setState(() => _preferences = value),
+        ),
+        readerDisplayActions(context, color: palette.accent),
+      ],
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

@@ -375,6 +375,9 @@ void main() {
     // 15 October 2026 is 3 Jumada al-Awwal 1448 in Islamabad, and the
     // crescent that opened the month was sighted on the evening of the 12th
     // — six and a half on Odeh's scale, plain to the eye.
+    // The 1.32 console: a live phase instrument at the top, the sighting
+    // evening on one rail, and the Odeh gauge as the scientific centrepiece.
+    expect(find.text('لائیو فلکیاتی کیفیت'), findsOneWidget);
     expect(find.text('جاری مہینہ'), findsOneWidget);
     expect(find.text('یکم جمادی الاول 1448ھ'), findsOneWidget);
     expect(find.textContaining('13 اکتوبر 2026'), findsWidgets);
@@ -382,8 +385,23 @@ void main() {
     expect(find.text('ننگی آنکھ سے دکھائی دے گا'), findsWidgets);
     expect(tester.takeException(), isNull);
     expect(find.byType(SectionBackground), findsOneWidget);
+    expect(find.byType(GlassPanel), findsWidgets);
     expectWallpaperInsidePanels(tester);
     await shoot(tester, 'crescent');
+
+    // The instruments below the fold must exist too: the gauge, the measured
+    // quantities, the coming months and the method card.
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('نظارتی عدد (V) — اوڈہ معیار'), 220, scrollable: list);
+    expect(find.text('دوربین'), findsOneWidget);
+    expect(find.text('ننگی آنکھ'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('فلکیاتی پیمائشیں'), 220, scrollable: list);
+    expect(find.text('ARCL'), findsOneWidget);
+    expect(find.text('ARCV'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('آنے والے مہینے'), 220, scrollable: list);
+    await tester.scrollUntilVisible(find.text('طریقۂ کار و متناسقات'), 220, scrollable: list);
+    expect(find.byType(GlassPanel), findsWidgets);
+    expect(tester.takeException(), isNull);
     await finish(tester, prayer, tasbeeh);
   });
 
@@ -547,7 +565,10 @@ void main() {
       expect(dark.colors.first, isNot(Colors.white));
       return const SizedBox.shrink();
     })));
-    expect((await ReaderPreferences.load()).palette.background, Colors.white);
+    // 1.32: the night page is the default everywhere; a saved light choice
+    // is still honoured (the preferences tests below pin that).
+    expect((await ReaderPreferences.load()).palette, ReaderPalette.night);
+    expect((await ReaderPreferences.load()).palette.background, isNot(Colors.white));
     expect(HomeDockItem.values.map((item) => item.label).toList(),
         <String>['Settings', 'Bookmarks', 'Qibla', 'Last seen', 'Xplore']);
   });
@@ -572,6 +593,8 @@ void main() {
       final frame = tester.widget<ReaderScaffold>(find.byType(ReaderScaffold));
       expect(frame.preferences.palette.key, palette);
       expect(frame.preferences.fontScale, scale);
+      // The Quran uses its own mushaf switch, never the matn toggle.
+      expect(find.byKey(const ValueKey<String>('reader-arabic-toggle')), findsNothing);
       expect(tester.takeException(), isNull);
       await shoot(tester, 'reader-$name');
       await finish(tester, prayer, tasbeeh);
@@ -642,6 +665,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('reader-banner')), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.textContaining('آزمائشی متن'), findsWidgets);
+      // Every Arabic-bearing book can hide its matn from the top bar.
+      expect(find.byKey(const ValueKey<String>('reader-arabic-toggle')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await finish(tester, prayer, tasbeeh);
     });

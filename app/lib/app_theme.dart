@@ -206,12 +206,16 @@ class ReaderPalette {
   Color get accent => isNight ? const Color(0xFFE4BC70) : kForest;
   Color get border => isNight ? const Color(0xFF625238) : const Color(0xFFE5D8BD);
 
-  static const List<ReaderPalette> all = [paper, sepia, night];
+  /// Night first: the app's default reading page is the dark one.
+  static const List<ReaderPalette> all = [night, sepia, paper];
 
+  /// Dark by default — a reader who has not chosen a page yet gets the night
+  /// palette, the same way the app itself is dark by default. A saved choice
+  /// is always honoured.
   static ReaderPalette fromName(String? name) => switch (name) {
+        'paper' => paper,
         'sepia' => sepia,
-        'night' => night,
-        _ => paper,
+        _ => night,
       };
 }
 

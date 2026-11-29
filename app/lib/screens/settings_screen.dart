@@ -7,6 +7,7 @@ import '../app_theme.dart';
 import '../data_installer.dart';
 import '../data_packages.dart';
 import '../library_repository.dart';
+import '../models.dart';
 import '../widgets/reader_kit.dart';
 import 'data_screen.dart';
 
@@ -315,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         JustifiedText(
-                          '${installed.length} کتب نصب ہیں • ${formatBytes(installedBytes)}',
+                          '${installedBooksLabel(installed.length)} • ${formatBytes(installedBytes)}',
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
