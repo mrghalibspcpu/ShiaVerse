@@ -691,9 +691,15 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
             minimumSize: const Size(0, 40),
           ),
           icon: const Icon(Icons.my_location, size: 18),
-          label: Text(
-            widget.surahNumber == null ? 'جائیں' : 'اسی سورة میں',
-            style: const TextStyle(fontSize: 13),
+          // The label stays short: a surah reader also carries its bookmark,
+          // the display actions and the «ترتیبات» button, and a longer label
+          // overflowed a 360 dp app bar. The dialog itself says that the open
+          // surah is already selected.
+          label: Tooltip(
+            message: widget.surahNumber == null
+                ? 'سورة یا آیت پر جائیں'
+                : 'اسی سورة کی آیت پر جائیں',
+            child: const Text('جائیں', style: TextStyle(fontSize: 13)),
           ),
         ),
       ],
