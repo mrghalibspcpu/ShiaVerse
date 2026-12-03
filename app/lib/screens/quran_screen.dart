@@ -17,6 +17,7 @@ import '../widgets/reader_display.dart';
 import '../widgets/chapter_wallpaper.dart';
 import '../widgets/mushaf_text.dart';
 import '../widgets/resume_card.dart';
+import 'recitation_screen.dart';
 
 /// Separate from reader palette/font keys, so the normal Quran cards and all
 /// other book readers keep their existing saved choices.
@@ -48,6 +49,15 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
             tabs: [Tab(text: 'سورتیں'), Tab(text: 'پارے')],
           ),
           actions: [
+            TextButton.icon(
+              key: const ValueKey<String>('quran-listen'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const RecitationScreen(),
+              )),
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+              icon: const Icon(Icons.headphones_rounded, size: 17),
+              label: const Text('تلاوت سنیں', style: TextStyle(fontSize: 12)),
+            ),
             TextButton.icon(
               key: const ValueKey<String>('quran-go-to-ayah-surah'),
               onPressed: () => showQuranJump(context, widget.library),
@@ -703,18 +713,18 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
           ),
         ),
       ],
-      headerAction: OutlinedButton.icon(
+      bannerAction: OutlinedButton.icon(
         key: const ValueKey<String>('quran-mushaf-toggle'),
         onPressed: _loading || _verses.isEmpty ? null : _toggleMushaf,
         style: OutlinedButton.styleFrom(
           foregroundColor: palette.accent,
           visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 5),
           side: BorderSide(color: palette.border),
         ),
         icon: Icon(_mushafMode ? Icons.check_circle_rounded : Icons.auto_stories_rounded, size: 18),
         label: Text(
-          _mushafMode ? 'مصحف موڈ • آیت پر ٹیپ کریں' : 'مصحف موڈ',
+          'مصحف موڈ',
           style: const TextStyle(fontSize: 13),
         ),
       ),

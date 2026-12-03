@@ -334,7 +334,7 @@ class _BalaghaPassageListState extends State<_BalaghaPassageList> with ReaderDis
 
   Future<void> _load() async {
     try {
-      final preferences = await ReaderPreferences.load();
+      final preferences = await ReaderPreferences.load(bookKey: _book.key);
       final passages = await widget.loader();
       if (!mounted) return;
       setState(() {

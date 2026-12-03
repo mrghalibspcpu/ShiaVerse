@@ -703,7 +703,7 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
 
   Future<void> _load() async {
     try {
-      final preferences = await ReaderPreferences.load();
+      final preferences = await ReaderPreferences.load(bookKey: widget.book.key);
       List<Passage> passages;
       if (widget.recordId != null) {
         final passage = await widget.library.getPassageById(widget.book, widget.recordId!);

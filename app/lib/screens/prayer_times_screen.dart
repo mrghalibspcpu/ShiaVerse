@@ -1241,6 +1241,8 @@ class _AlertControls extends StatelessWidget {
           ),
           if (controller.alertsEnabled) ...<Widget>[
             const SizedBox(height: 4),
+            Text('اذان کے لیے اطلاع اور درست وقت کے الارم کی اجازت دیں۔ خاموش یا ڈو ناٹ ڈسٹرب میں آواز فون کی ترتیبات کے مطابق محدود ہو سکتی ہے۔ ایپ وقتاً فوقتاً کھولیں تاکہ اگلے ۳۰ دن تازہ ہوں۔',
+              style: TextStyle(fontSize: 11, color: palette.muted)),
             Row(
               children: <Widget>[
                 Icon(Icons.schedule_send_outlined, size: 16, color: palette.accent),

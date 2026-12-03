@@ -211,8 +211,8 @@ void main() {
       expect(find.text('قرآنِ کریم'), findsOneWidget);
       expect(find.text('ترجمہ و تفسیر کے ساتھ'), findsOneWidget);
       expect(find.text('دس مستند کتبِ احادیث'), findsOneWidget);
-      expect(find.text('مفاتیح الجنان و صحیفہ سجادیہ و علویہ'), findsOneWidget);
-      expect(find.text('مکمل'), findsOneWidget);
+      expect(find.text('مکمل'), findsNothing);
+      expect(find.text('مفاتیح الجنان\nصحیفہ سجادیہ\nصحیفہ علویہ'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);
       expect(find.text('دینی مسائل'), findsOneWidget);
       expect(find.text('احکام و فتاویٰ'), findsOneWidget);
@@ -225,8 +225,9 @@ void main() {
       final dialRect = tester.getRect(find.byKey(const ValueKey<String>('home-tasbeeh')));
       final dialTop = dialRect.top;
       expect(dialTop - momentBottom, lessThan(14), reason: 'moment card should meet the dial');
-      // Verify the '+' and reset buttons sit symmetrically on the dial's 0.68r ring.
-      final plusCenter = tester.getCenter(find.byIcon(Icons.add));
+      // The weather badge replaces the plus button on the dial's ring.
+      expect(find.byIcon(Icons.add), findsNothing);
+      final plusCenter = tester.getCenter(find.byKey(const ValueKey<String>('home-weather')));
       final resetCenter = tester.getCenter(find.byIcon(Icons.restart_alt));
       expect(plusCenter.dy, closeTo(dialRect.center.dy, 0.5));
       expect(resetCenter.dy, closeTo(dialRect.center.dy, 0.5));
@@ -778,7 +779,7 @@ void main() {
     await settle(tester);
     // The next cell carries the «باقی …» countdown …
     expect(find.byKey(const ValueKey<String>('mini-countdown-maghrib')), findsOneWidget);
-    expect(find.textContaining('باقی '), findsOneWidget);
+    expect(find.text('باقی'), findsOneWidget);
     // … and no coloured container or outline: only the running prayer keeps
     // its solid emerald tile with the white border.
     final bordered = tester

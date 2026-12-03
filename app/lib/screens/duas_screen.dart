@@ -289,7 +289,7 @@ class _DuaReaderScreenState extends State<DuaReaderScreen> with ReaderDisplayMod
 
   Future<void> _load() async {
     try {
-      final preferences = await ReaderPreferences.load();
+      final preferences = await ReaderPreferences.load(bookKey: _book.key);
       final lines = await widget.library.getDuaLines(widget.item.rowId);
       final bookmarked = await widget.library.isBookmarked(_book.key, widget.item.rowId);
       final note = await widget.library.getNote(_book.key, widget.item.rowId);

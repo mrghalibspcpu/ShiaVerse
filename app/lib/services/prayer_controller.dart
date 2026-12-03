@@ -239,14 +239,28 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
       // improved quietly in the background — never with a prompt.
       await _applyLocation(stored, persist: false);
       _nativeAlertsReady = true;
-      unawaited(_syncNativePrayerNotifications());
+      unawaited(_prepareDefaultPrayerNotifications());
       unawaited(_improveInBackground(stored));
       return;
     }
     // First run only: a device fix, then the IP lookup, and Islamabad last.
     await refreshLocation();
     _nativeAlertsReady = true;
-    unawaited(_syncNativePrayerNotifications());
+    unawaited(_prepareDefaultPrayerNotifications());
+  }
+
+  /// Request the permissions once for the default-enabled prayer reminder.
+  /// Existing users who disabled alerts keep their choice.
+  Future<void> _prepareDefaultPrayerNotifications() async {
+    if (!_live || !_alertsEnabled) return;
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'prayer_permission_prompt_v1321';
+    if (prefs.getBool(key) != true) {
+      await prefs.setBool(key, true);
+      await requestNativePrayerNotifications();
+    } else {
+      await _syncNativePrayerNotifications();
+    }
   }
 
   /// After a stored location: name an unnamed fix, re-check a stale one, and

@@ -130,7 +130,7 @@ class BookDefinition {
     BookDefinition(key: 'alkafi', fileName: 'alkafi.db', titleUrdu: 'الکافی', titleLatin: 'Al-Kafi'),
     BookDefinition(key: 'alkhisal', fileName: 'alkhisal.db', titleUrdu: 'الخصال', titleLatin: 'Al-Khisal'),
     BookDefinition(key: 'hakam', fileName: 'hakam.db', titleUrdu: 'غرر الحکم', titleLatin: 'Ghurar al-Hikam'),
-    BookDefinition(key: 'hidaya', fileName: 'hidaya.db', titleUrdu: 'وسیلۃ الحکم (ہدایۃ العلم)', titleLatin: 'Wasilat al-Hikam (Hidayat al-Ilm)'),
+    BookDefinition(key: 'hidaya', fileName: 'hidaya.db', titleUrdu: 'وسیلۃ الحکم', titleLatin: 'Wasilat al-Hikam (Hidayat al-Ilm)'),
     BookDefinition(key: 'imam', fileName: 'imam.db', titleUrdu: 'حکمت نامہ امام حسین(ع)', titleLatin: 'Hikmat-nama Imam Husain (a)'),
     BookDefinition(key: 'kamaledeen', fileName: 'kamaledeen.db', titleUrdu: 'کمال الدین و تمام النعمة', titleLatin: 'Kamal al-Din'),
     BookDefinition(key: 'maniakbar', fileName: 'maniakbar.db', titleUrdu: 'معانی الاخبار', titleLatin: "Ma'ani al-Akhbar"),

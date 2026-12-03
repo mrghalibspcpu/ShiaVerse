@@ -24,6 +24,7 @@ import '../services/prayer_locations.dart' show LocationSource;
 import '../services/prayer_scope.dart';
 import '../services/tasbeeh_controller.dart';
 import 'sky_backdrop.dart';
+import 'weather_badge.dart';
 
 /// The home dashboard: the fifteen containers of the approved design.
 ///
@@ -72,8 +73,8 @@ enum HomeSection {
     Color(0xFF073B42),
   ),
   duas(
-    'مفاتیح الجنان و صحیفہ سجادیہ و علویہ',
-    'مکمل',
+    'مفاتیح الجنان\nصحیفہ سجادیہ\nصحیفہ علویہ',
+    '',
     Icons.mosque,
     Color(0xFF135C78),
     Color(0xFF082F44),
@@ -1131,7 +1132,7 @@ class _MiniPrayerCell extends StatelessWidget {
                     overflow: TextOverflow.clip,
                     // One size for all five names: the name is what the reader
                     // looks for first (فجر، ظہرین، مغربین …).
-                    style: _onSky(labelSize, weight: FontWeight.w800, height: 1.25,
+                    style: _onSky(labelSize + ((entry.marker == PrayerMarker.fajr || entry.marker == PrayerMarker.dhuhr || entry.marker == PrayerMarker.maghrib) ? 2 : 0), weight: FontWeight.w800, height: 1.25,
                         color: Colors.white),
                   ),
                 ),
@@ -1164,57 +1165,25 @@ class _MiniPrayerCell extends StatelessWidget {
               const SizedBox(height: 1),
               SizedBox(
                 width: nameWidth,
-                height: upcoming ? 15 : 14,
-                child: Center(
-                  child: active
-                      // The running prayer carries the **Now** tag and, when
-                      // the next prayer folds into this same cell, its
-                      // countdown as well. Both are wider than one narrow
-                      // cell, so the pair is scaled down as a whole — the
-                      // names above keep their one size whatever happens
-                      // here.
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const _NowTag(),
-                              // Between Dhuhr and Asr the next prayer belongs
-                              // to this same ظہرین cell, so the countdown
-                              // rides inside the emerald tile instead of
-                              // disappearing.
-                              if (left != null) ...<Widget>[
-                                const SizedBox(width: 3),
-                                Text(
-                                  formatCountdownClock(left),
-                                  key: ValueKey<String>('mini-countdown-${entry.marker.name}'),
-                                  style: _onSky(10.5, weight: FontWeight.w800, color: Colors.white, digits: true),
-                                ),
-                              ],
-                            ],
-                          ),
-                        )
-                      : (left == null
-                          ? const SizedBox.shrink()
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text.rich(
-                                key: ValueKey<String>('mini-countdown-${entry.marker.name}'),
-                                TextSpan(
-                                  children: <InlineSpan>[
-                                    TextSpan(
-                                      text: 'باقی ',
-                                      style: _onSky(11.5, weight: FontWeight.w800, color: gold),
-                                    ),
-                                    TextSpan(
-                                      text: formatCountdownClock(left),
-                                      style: _onSky(11.5, weight: FontWeight.w800, color: gold, digits: true),
-                                    ),
-                                  ],
-                                ),
-                                textDirection: TextDirection.rtl,
-                              ),
-                            )),
+                height: left == null ? 14 : (active ? 38 : 26),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (active) const _NowTag(),
+                      if (left != null) ...<Widget>[
+                        Text(
+                          formatCountdownClock(left),
+                          key: ValueKey<String>('mini-countdown-${entry.marker.name}'),
+                          textDirection: TextDirection.ltr,
+                          style: _onSky(11.5, weight: FontWeight.w800, color: active ? Colors.white : gold, digits: true),
+                        ),
+                        Text('باقی', textDirection: TextDirection.rtl,
+                          style: _onSky(11.5, weight: FontWeight.w800, color: active ? Colors.white : gold)),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1361,7 +1330,7 @@ class _MomentCardState extends State<_MomentCard> {
     final line = source[_index % source.length];
     // Hidayat al-Ilm arrives as Urdu only (it is already a translation), so
     // the card drops the Arabic row and gives the sentence the freed space.
-    final hasArabic = line.arabic.trim().isNotEmpty;
+    final hasArabic = line.book?.key != 'hakam' && !line.source.contains('غرر الحکم') && line.arabic.trim().isNotEmpty;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1615,6 +1584,7 @@ class _TasbeehDialState extends State<_TasbeehDial> with SingleTickerProviderSta
   Widget build(BuildContext context) {
     final palette = DashboardPalette.of(context);
     final controller = TasbeehScope.of(context);
+    final location = PrayerScope.of(context).location;
     final target = controller.target;
     final arabicWird = !controller.preset.custom || looksArabic(controller.step.arabic);
     return LayoutBuilder(
@@ -1698,13 +1668,11 @@ class _TasbeehDialState extends State<_TasbeehDial> with SingleTickerProviderSta
                 Positioned(
                   left: radius - radius * 0.68 - sideButton / 2,
                   top: radius - sideButton / 2,
-                  child: _DialRoundButton(
-                    icon: Icons.add,
-                    tooltip: 'ایک دانہ (+1)',
+                  child: WeatherBadge(
+                    key: const ValueKey<String>('home-weather'),
+                    latitude: location.latitude,
+                    longitude: location.longitude,
                     size: sideButton,
-                    filled: true,
-                    iconSize: 24,
-                    onTap: controller.tap,
                   ),
                 ),
                 Positioned(
@@ -2218,8 +2186,8 @@ class _SectionCard extends StatelessWidget {
                                 color: palette.onDark,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
+                            if (section.slogan.isNotEmpty) const SizedBox(height: 4),
+                            if (section.slogan.isNotEmpty) Text(
                               section.slogan,
                               maxLines: 2,
                               textAlign: TextAlign.center,

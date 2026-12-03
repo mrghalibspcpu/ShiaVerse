@@ -19,20 +19,26 @@ class ReaderPreferences {
     this.palette = ReaderPalette.night,
     this.fontScale = 1.0,
     this.script = 'both',
+    this.bookKey,
   });
 
+  /// Null denotes the global default; individual readers use their own key.
+  final String? bookKey;
   final ReaderPalette palette;
   final double fontScale;
 
   /// `both`, `arabic`, or `urdu`.
   final String script;
 
-  static Future<ReaderPreferences> load() async {
+  static Future<ReaderPreferences> load({String? bookKey}) async {
     final prefs = await SharedPreferences.getInstance();
     return ReaderPreferences(
       palette: ReaderPalette.fromName(prefs.getString('reader_palette')),
       fontScale: (prefs.getDouble('reader_font_scale') ?? 1.0).clamp(0.85, 1.6).toDouble(),
-      script: prefs.getString('reader_script') ?? 'both',
+      bookKey: bookKey,
+      script: bookKey == null
+          ? (prefs.getString('reader_script') ?? 'both')
+          : (prefs.getString('reader_script_book_$bookKey') ?? 'both'),
     );
   }
 
@@ -48,7 +54,7 @@ class ReaderPreferences {
 
   Future<void> saveScript(String script) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('reader_script', script);
+    await prefs.setString(bookKey == null ? 'reader_script' : 'reader_script_book_$bookKey', script);
   }
 
   ReaderPreferences copyWith({ReaderPalette? palette, double? fontScale, String? script}) =>
@@ -56,6 +62,7 @@ class ReaderPreferences {
         palette: palette ?? this.palette,
         fontScale: fontScale ?? this.fontScale,
         script: script ?? this.script,
+        bookKey: bookKey,
       );
 
   /// True while the Arabic matn is drawn.

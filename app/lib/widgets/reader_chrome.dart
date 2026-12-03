@@ -38,6 +38,7 @@ class ReaderScaffold extends StatelessWidget {
     this.subtitle,
     this.actions = const <Widget>[],
     this.headerAction,
+    this.bannerAction,
     this.showAppearanceLabel = false,
     this.fullScreen = false,
     this.overlay,
@@ -50,6 +51,7 @@ class ReaderScaffold extends StatelessWidget {
   final ValueChanged<ReaderPreferences> onPreferencesChanged;
   final List<Widget> actions;
   final Widget? headerAction;
+  final Widget? bannerAction;
   final bool showAppearanceLabel;
 
   /// When true the app bar and its banner are hidden: the صفحہ is the whole
@@ -106,6 +108,7 @@ class ReaderScaffold extends StatelessWidget {
                         book: book,
                         title: title,
                         subtitle: subtitle ?? book.source.label,
+                        action: bannerAction,
                       ),
                       if (headerAction != null)
                         SizedBox(height: 44, child: Align(
@@ -140,11 +143,12 @@ class ReaderScaffold extends StatelessWidget {
 }
 
 class _ReaderBanner extends StatelessWidget {
-  const _ReaderBanner({required this.book, required this.title, required this.subtitle});
+  const _ReaderBanner({required this.book, required this.title, required this.subtitle, this.action});
 
   final BookDefinition book;
   final String title;
   final String subtitle;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +170,7 @@ class _ReaderBanner extends StatelessWidget {
         ],
       ),
       child: Row(
+        textDirection: action == null ? null : TextDirection.rtl,
         children: <Widget>[
           Container(
             width: 42,
@@ -214,6 +219,7 @@ class _ReaderBanner extends StatelessWidget {
               ),
             ),
           ),
+          if (action != null) ...<Widget>[const SizedBox(width: 4), action!],
         ],
       ),
     );
