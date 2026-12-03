@@ -25,9 +25,10 @@ enum HubDestination {
 /// list and utility screen). Dialogs and bottom sheets are not pages and do
 /// not count, so the hub stays out of their way.
 class ReadingDepthObserver extends NavigatorObserver {
-  ReadingDepthObserver(this.depth);
+  ReadingDepthObserver(this.depth, {this.hiddenForRoute});
 
   final ValueNotifier<int> depth;
+  final ValueNotifier<bool>? hiddenForRoute;
   final Set<Route<dynamic>> _pages = <Route<dynamic>>{};
 
   /// Publishes after the frame: route changes can arrive while the navigator
@@ -35,6 +36,7 @@ class ReadingDepthObserver extends NavigatorObserver {
   void _publish() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       depth.value = _pages.length;
+      hiddenForRoute?.value = _pages.isNotEmpty && _pages.last.settings.name == 'sada-e-quran';
     });
   }
 
@@ -75,6 +77,7 @@ class ReadingHub extends StatefulWidget {
     super.key,
     required this.depth,
     required this.hidden,
+    this.extraHidden,
     required this.onAction,
     required this.child,
   });
@@ -82,6 +85,7 @@ class ReadingHub extends StatefulWidget {
   /// Pages on top of the home screen; the hub is shown while it is above 0.
   final ValueListenable<int> depth;
   final ValueListenable<bool> hidden;
+  final ValueListenable<bool>? extraHidden;
 
   /// Runs the chosen destination (the caller decides how to open it).
   final ValueChanged<HubDestination> onAction;
@@ -169,7 +173,13 @@ class _ReadingHubState extends State<ReadingHub> with SingleTickerProviderStateM
             valueListenable: widget.hidden,
             builder: (context, hidden, __) {
               if (depth <= 0 || hidden) return const SizedBox.shrink();
-              return _buildHub(context);
+              final extra = widget.extraHidden;
+              if (extra == null) return _buildHub(context);
+              return ValueListenableBuilder<bool>(
+                valueListenable: extra,
+                builder: (context, routeHidden, _) =>
+                    routeHidden ? const SizedBox.shrink() : _buildHub(context),
+              );
             },
           ),
         ),

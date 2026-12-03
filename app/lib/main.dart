@@ -24,6 +24,7 @@ import 'screens/settings_screen.dart';
 import 'screens/tasbeeh_screen.dart';
 import 'screens/xplore_xtra_screen.dart';
 import 'services/community_stats.dart';
+import 'services/app_updates.dart';
 import 'services/prayer_controller.dart';
 import 'services/prayer_scope.dart';
 import 'services/tasbeeh_controller.dart';
@@ -39,6 +40,7 @@ const String _kDarkDefaultKey = 'dark_default_applied_v2';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light.copyWith(
     statusBarColor: Colors.transparent,
@@ -55,8 +57,12 @@ class ShiaLibraryApp extends StatefulWidget {
   State<ShiaLibraryApp> createState() => _ShiaLibraryAppState();
 }
 
-class _ShiaLibraryAppState extends State<ShiaLibraryApp> {
+class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObserver {
   final LibraryRepository _library = LibraryRepository();
+  final AppUpdates _updates = AppUpdates();
+  bool _checkingUpdate = false;
+  bool _checkedForRelease = false;
+  Timer? _updatePoll;
   late final DataInstaller _installer =
       DataInstaller(directory: () => _library.dataDirectoryHandle);
   // The prayer/tasbeeh state lives above the navigator for the whole session:
@@ -80,12 +86,17 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> {
   // them: the circular hub is shown while the count is above zero.
   final ValueNotifier<int> _pageDepth = ValueNotifier<int>(0);
   final ValueNotifier<bool> _hideReadingHub = ValueNotifier<bool>(false);
-  late final ReadingDepthObserver _depthObserver = ReadingDepthObserver(_pageDepth);
+  final ValueNotifier<bool> _hideHubForRecitation = ValueNotifier<bool>(false);
+  late final ReadingDepthObserver _depthObserver = ReadingDepthObserver(_pageDepth, hiddenForRoute: _hideHubForRecitation);
   final RouteObserver<PageRoute<dynamic>> _exploreRouteObserver = RouteObserver<PageRoute<dynamic>>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (AppUpdates.supported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_checkForUpdates()));
+    }
     unawaited(_loadTheme());
     // Both start from what is already on the phone, so the home screen paints
     // correct times and a correct count on the very first frame.
@@ -154,7 +165,75 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && AppUpdates.supported) {
+      unawaited(_checkForUpdates());
+    }
+  }
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    _checkingUpdate = true;
+    try {
+      final status = await _updates.status();
+      if (!mounted) return;
+      final context = _navigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+      if (status == 'ready') {
+        _updatePoll?.cancel();
+        _updatePoll = null;
+        final install = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+          title: const Text('اپ ڈیٹ تیار ہے'),
+          content: const Text('ڈاؤن لوڈ کی تصدیق ہو گئی ہے۔ Android کی انسٹالیشن کی اجازت دیں اور پھر ایپ دوبارہ کھولیں۔'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('بعد میں')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('انسٹال کریں'))],
+        ));
+        if (install == true) {
+          final result = await _updates.install();
+          if (result == 'permission' && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اس ذریعے سے انسٹال کرنے کی اجازت دیں، پھر واپس آئیں۔')));
+          }
+        }
+        return;
+      }
+      if (status == 'downloading') return;
+      if (status == 'failed' && _updatePoll != null) {
+        _updatePoll?.cancel();
+        _updatePoll = null;
+        _checkedForRelease = false;
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('اپ ڈیٹ مکمل یا تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔')));
+        return;
+      }
+      if (_checkedForRelease) return;
+      _checkedForRelease = true;
+      final release = await _updates.check();
+      if (!mounted || !context.mounted || release == null) return;
+      final update = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: const Text('نیا ورژن دستیاب ہے'),
+        content: Text('ShiaVerse ${release.version} دستیاب ہے۔ کیا آپ اپ ڈیٹ ڈاؤن لوڈ کرنا چاہتے ہیں؟'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('بعد میں')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('اپ ڈیٹ'))],
+      ));
+      if (update == true) {
+        await _updates.start(release);
+        _updatePoll?.cancel();
+        _updatePoll = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_checkForUpdates()));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('اپ ڈیٹ پس منظر میں ڈاؤن لوڈ ہو رہی ہے۔ مکمل ہونے پر اطلاع کھولیں۔')));
+      }
+    } catch (_) {
+      // Retry on the next resume if the device was offline or rate-limited.
+      _checkedForRelease = false;
+    } finally {
+      _checkingUpdate = false;
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updatePoll?.cancel();
     unawaited(_linkSubscription?.cancel() ?? Future<void>.value());
     unawaited(_installer.close());
     unawaited(_library.close());
@@ -162,6 +241,7 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> {
     _tasbeeh.dispose();
     _pageDepth.dispose();
     _hideReadingHub.dispose();
+    _hideHubForRecitation.dispose();
     super.dispose();
   }
 
@@ -377,6 +457,7 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> {
             child: ReadingHub(
               depth: _pageDepth,
               hidden: _hideReadingHub,
+              extraHidden: _hideHubForRecitation,
               onAction: _runHubAction,
               child: child ?? const SizedBox.shrink(),
             ),

@@ -67,7 +67,7 @@ enum HomeSection {
   ),
   hadith(
     'احادیث',
-    'دس مستند کتبِ احادیث',
+    '۱۱ کتبِ احادیث',
     Icons.format_quote_rounded,
     Color(0xFF146B70),
     Color(0xFF073B42),

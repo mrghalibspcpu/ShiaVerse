@@ -41,8 +41,7 @@ method and its remaining limits.
   pages or entries, and at the end of the run the reader offers **the surah
   before and after** the pages on the screen and **the run of pages before and
   after** this one, so the reader can walk on without looking anything up.
-  The features of Xplore Xtra that do not exist yet are plain «جلد آ رہا ہے»
-  containers and nothing more.
+  Xplore Xtra shows only features that are currently available.
 - **The launcher widget is a plate that fits the cell.** It is drawn in five
   layers now — the shadow on the wallpaper, the steel, the light along its top
   edge, the shadow under it, the gold rim — with a raised amber lens badge and

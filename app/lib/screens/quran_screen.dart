@@ -52,6 +52,7 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
             TextButton.icon(
               key: const ValueKey<String>('quran-listen'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'sada-e-quran'),
                 builder: (_) => const RecitationScreen(),
               )),
               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),

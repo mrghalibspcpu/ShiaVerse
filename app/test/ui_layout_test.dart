@@ -210,7 +210,7 @@ void main() {
       expect(find.text('G-11، اسلام آباد'), findsOneWidget);
       expect(find.text('قرآنِ کریم'), findsOneWidget);
       expect(find.text('ترجمہ و تفسیر کے ساتھ'), findsOneWidget);
-      expect(find.text('دس مستند کتبِ احادیث'), findsOneWidget);
+      expect(find.text('۱۱ کتبِ احادیث'), findsOneWidget);
       expect(find.text('مکمل'), findsNothing);
       expect(find.text('مفاتیح الجنان\nصحیفہ سجادیہ\nصحیفہ علویہ'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);

@@ -96,6 +96,19 @@
         .footer-row { display: flex; align-items: center; justify-content: space-evenly; margin-bottom: 6px; width: 100%; }
         .btn { background: var(--accent); color: #000; border: none; padding: 5px 8px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 0.75rem; }
         
+        /* Translucent, blurred liquid-glass controls, including the selector. */
+        footer { background: rgba(20, 30, 32, .52); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+        footer .btn, footer select, footer input, footer .footer-row > span[onclick] {
+            background: linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.06)) !important;
+            color: #f5fafa !important;
+            border: 1px solid rgba(255,255,255,.32) !important;
+            border-radius: 9px !important;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,.28), 0 3px 10px rgba(0,0,0,.22);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        }
+        footer .footer-row > span[onclick] { padding: 3px; }
+        footer option { background: #263233; color: white; }
+
         #ayahInput { width: 45px; background: rgba(255,255,255,0.1); border: 1px solid #555; color: #fff; text-align: center; border-radius: 4px; font-size: 0.75rem; padding: 2px; }
 
         .layout-h #appContainer { flex-direction: column; }
@@ -222,7 +235,7 @@
                     <button class="btn" onclick="nextAyah()">Next</button>
                     <input type="number" id="ayahInput" placeholder="آیت" onkeyup="if(event.key==='Enter') goToAyah()">
                     <button class="btn" style="min-width:35px;" onclick="goToAyah()">GO</button>
-                    <span id="status" style="font-size:0.75rem; color:var(--accent); font-weight:bold; min-width:40px; text-align:center;">0/0</span>
+                    <span id="status" style="font-size:0.75rem; color:#f5fafa; font-weight:bold; min-width:40px; text-align:center;">0/0</span>
                 </div>
             </footer>
         </main>
@@ -277,6 +290,16 @@
             }
         }
 
+        let stopped = false;
+        let loadGeneration = 0;
+        window.stopRecitation = function() {
+            stopped = true;
+            loadGeneration++;
+            document.querySelectorAll('audio').forEach(audio => {
+                audio.pause(); audio.removeAttribute('src'); audio.load();
+            });
+            releaseWakeLock();
+        };
         let ayatsData = [];
         let activeIndex = 0;
         let currentSurahNum = null;
@@ -340,8 +363,11 @@
         }
 
         function loadSurah(num, startAt = 0, autoPlay = true) {
+            if(stopped) return;
             if(!navigator.onLine) { offlineCard.style.display = 'flex'; return; }
+            const generation = ++loadGeneration;
             audioEngine.pause();
+            ayatsData = [];
             isPlayingUrdu = false;
             playPauseBtn.innerText = "Play";
             displayArea.innerHTML = '<div style="text-align:center; margin-top:35%; color:var(--accent);">لوڈنگ...</div>';
@@ -355,6 +381,7 @@
             fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,${currentTrans},ar.alafasy,ur.khan`)
                 .then(res => res.json())
                 .then(data => {
+                    if (stopped || generation !== loadGeneration) return;
                     ayatsData = data.data[0].ayahs.map((a, i) => ({
                         ar: a.text,
                         ur: data.data[1].ayahs[i].text,
@@ -389,7 +416,7 @@
         }
 
         function playCurrent() {
-            if (ayatsData.length > 0) {
+            if (!stopped && ayatsData.length > 0) {
                 isPlayingUrdu = false;
                 highlight();
                 audioEngine.src = ayatsData[activeIndex].audio;
@@ -403,6 +430,7 @@
         }
 
         audioEngine.onended = () => { 
+            if (stopped || !ayatsData[activeIndex]) return;
             if (useShamshad.checked && !isPlayingUrdu && ayatsData[activeIndex].urduAudio) {
                 isPlayingUrdu = true;
                 audioEngine.src = ayatsData[activeIndex].urduAudio;
