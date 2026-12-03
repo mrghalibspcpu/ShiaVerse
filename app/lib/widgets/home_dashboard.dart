@@ -1922,7 +1922,7 @@ class _DialPainter extends CustomPainter {
       old.progress != progress || old.palette != palette || old.flash != flash;
 }
 
-/// A round button on the dial: cream with a gold ring, or filled emerald.
+/// A cream round button with a gold ring on the dial.
 class _DialRoundButton extends StatelessWidget {
   const _DialRoundButton({
     required this.icon,
@@ -1930,9 +1930,7 @@ class _DialRoundButton extends StatelessWidget {
     required this.size,
     required this.onTap,
     this.onLongPress,
-    this.filled = false,
     this.muted = false,
-    this.iconSize,
   });
 
   final IconData icon;
@@ -1943,9 +1941,7 @@ class _DialRoundButton extends StatelessWidget {
   /// Long press: the reset button locks (and unlocks) with it.
   final VoidCallback? onLongPress;
 
-  final bool filled;
   final bool muted;
-  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1965,19 +1961,12 @@ class _DialRoundButton extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: filled
-                    ? LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[const Color(0xFF1E7A5E), kForestDark],
-                      )
-                    : null,
-                color: filled ? null : palette.cream,
-                border: Border.all(color: palette.gold, width: filled ? 1.6 : 1.3),
+                color: palette.cream,
+                border: Border.all(color: palette.gold, width: 1.3),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: filled ? 0.24 : 0.14),
-                    blurRadius: filled ? 10 : 6,
+                    color: Colors.black.withValues(alpha: 0.14),
+                    blurRadius: 6,
                     offset: const Offset(0, 3),
                   ),
                 ],
@@ -1985,10 +1974,8 @@ class _DialRoundButton extends StatelessWidget {
               child: Center(
                 child: Icon(
                   icon,
-                  size: iconSize ?? size * 0.52,
-                  color: filled
-                      ? Colors.white
-                      : (muted ? palette.metalInk.withValues(alpha: 0.45) : palette.metalInk),
+                  size: size * 0.52,
+                  color: muted ? palette.metalInk.withValues(alpha: 0.45) : palette.metalInk,
                 ),
               ),
             ),
