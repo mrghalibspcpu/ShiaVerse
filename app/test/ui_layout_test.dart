@@ -356,7 +356,7 @@ void main() {
     await settle(tester);
     final canvas = tester.getRect(find.byKey(const ValueKey<String>('home-canvas')));
     final search = tester.getRect(find.byKey(const ValueKey<String>('home-search')));
-    final fatawa = tester.getRect(find.byKey(const ValueKey<String>('home-section-fatawa')));
+    final fifth = tester.getRect(find.byKey(const ValueKey<String>('home-section-encyclopedia')));
     final first = tester.getRect(find.byKey(const ValueKey<String>('home-section-quran')));
     final dock = tester.getRect(find.byType(HomeDockBar));
     final dockSurface = tester.widget<ColoredBox>(find.descendant(
@@ -364,7 +364,7 @@ void main() {
     expect(dockSurface.color, Colors.black, reason: 'the whole dock, not just its keys, is black');
     expect(canvas.top, closeTo(24, 0.1), reason: 'no centred-canvas gap under the status bar');
     expect(first.top - canvas.top, lessThan(7));
-    expect(search.bottom, closeTo(fatawa.bottom, 0.1));
+    expect(search.bottom, closeTo(fifth.bottom, 0.1));
     expect(dock.top - search.bottom, lessThan(8));
     // The dock is laid out right-to-left, so the first of the five is the
     // square on the right and the last is the one on the left.

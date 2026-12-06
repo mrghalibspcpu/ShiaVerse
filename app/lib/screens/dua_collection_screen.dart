@@ -146,11 +146,11 @@ class _DuaGlassModalState extends State<_DuaGlassModal> {
     final hasMissing = books.any((book) => !widget.library.isInstalled(book));
 
     final surfaceTop = dark
-        ? const Color(0xFF0E2932).withValues(alpha: 0.62)
-        : const Color(0xFFFFFFFF).withValues(alpha: 0.72);
+        ? const Color(0xFF10303B).withValues(alpha: 0.48)
+        : const Color(0xFFFFFFFF).withValues(alpha: 0.64);
     final surfaceBottom = dark
-        ? const Color(0xFF07161C).withValues(alpha: 0.78)
-        : const Color(0xFFEEF6F3).withValues(alpha: 0.84);
+        ? const Color(0xFF06151B).withValues(alpha: 0.64)
+        : const Color(0xFFEEF6F3).withValues(alpha: 0.76);
     final borderColor = dark
         ? kGold.withValues(alpha: 0.56)
         : kForest.withValues(alpha: 0.28);
@@ -531,8 +531,8 @@ class _HeroGlassDuaCard extends StatelessWidget {
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: <Color>[
-                  cover.start.withValues(alpha: dark ? 0.86 : 0.92),
-                  cover.end.withValues(alpha: dark ? 0.90 : 0.96),
+                  cover.start.withValues(alpha: dark ? 0.72 : 0.86),
+                  cover.end.withValues(alpha: dark ? 0.78 : 0.92),
                 ],
               ),
               border: Border.all(
@@ -623,9 +623,11 @@ class _HeroGlassDuaCard extends StatelessWidget {
                         children: <Widget>[
                           _CountPill(
                             installed: installed,
-                            text: count != null
-                                ? '${arabicNumerals(count!)} ${cover.unitLabel}'
-                                : 'تیار',
+                            text: !installed
+                                ? 'ڈاؤن لوڈ'
+                                : count != null
+                                    ? '${arabicNumerals(count!)} ${cover.unitLabel}'
+                                    : cover.fallbackCount,
                             highlight: hasResume,
                           ),
                           const SizedBox(height: 6),
@@ -690,8 +692,8 @@ class _GlassSahifaTile extends StatelessWidget {
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: <Color>[
-                  cover.start.withValues(alpha: dark ? 0.72 : 0.86),
-                  cover.end.withValues(alpha: dark ? 0.84 : 0.94),
+                  cover.start.withValues(alpha: dark ? 0.60 : 0.82),
+                  cover.end.withValues(alpha: dark ? 0.72 : 0.90),
                 ],
               ),
               border: Border.all(
@@ -1122,7 +1124,7 @@ _DuaCover _duaCoverFor(String key) => switch (key) {
           end: Color(0xFF47122C),
           icon: Icons.spa_rounded,
           arabicTitle: 'الصحيفة الفاطمية',
-          attribution: 'حضرت فاطمہ زہراؑ',
+          attribution: 'حضرت فاطمہ زہرا (س)',
           unitLabel: 'دعائیں',
           fallbackCount: '۷۲ دعائیں',
         ),
