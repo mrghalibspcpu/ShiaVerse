@@ -2,7 +2,7 @@
   "format_version": 2,
   "source_app": "Ahadith al Shia Urdu 1.0.1 corpus plus the Quran, Mafatih al-Jinan, and Nahj al-Balagha collections",
   "sqlite_page_size": 1024,
-  "database_count": 19,
+  "database_count": 23,
   "totals": {
     "hadith_records": 37113,
     "sections": 4320,
@@ -14,6 +14,8 @@
     "balagha_paragraphs": 3742,
     "sahifa_rows": 2103,
     "sahifa_alawiyya_duas": 160,
+    "sahifa_collection_duas": 312,
+    "encyclopedia_articles": 3894,
     "fatwa_answers": 9723,
     "balagha_sections": 810
   },
@@ -182,30 +184,32 @@
       "title_urdu": "عیون اخبار الرضا (ع)",
       "title_latin": "Uyun Akhbar al-Rida (a)",
       "record_label": "حدیث نمبر",
-      "size_bytes": 19845120,
-      "sha256": "c2aede4e62e58cf2a7cfe5f5bb66819fed0feab7a65b7e5c8e988677a727c690",
+      "size_bytes": 20287488,
+      "sha256": "94343eb8568dcb5b34856d0162d50f8fe799225ce69bc747439fb8f1629ed6f5",
       "records": {
         "دعائیں": 954,
         "ماخذ_گروہ": 70
       }
     },
     {
-      "name": "athna_ashari_encyclopedia.db",
+      "name": "athna_ashri_encyclopedia.db",
       "key": "athna_ashari_encyclopedia",
       "source": "encyclopedia",
       "title_urdu": "اثنا عشری انسائکلوپیڈیا",
       "title_latin": "Twelver Shia Encyclopedia",
       "record_label": "مضمون",
-      "size_bytes": 10625024,
-      "sha256": "2c64ff87ddb2b5d72a49c12176a8903f6a9d360ce8da13232921c389749d4084",
+      "size_bytes": 89419776,
+      "sha256": "a2796a15c20f00fcd6f95ec0ac0e10562b4d2f69a04f30cc509fe95b4d142695",
       "records": {
-        "articles": 574,
+        "articles": 3894,
         "groups": 10,
-        "sections": 3320,
-        "source_references": 8142,
+        "sections": 27751,
+        "source_references": 87515,
         "imams": 12,
-        "topics": 6,
-        "related_articles": 4093
+        "topics": 29,
+        "topic_articles": 2261,
+        "aliases": 14617,
+        "related_articles": 53116
       }
     },
     {
@@ -278,6 +282,62 @@
       "records": {
         "دعائیں": 160,
         "ماخذ_گروہ": 113
+      }
+    },
+    {
+      "name": "sahifa_baqariyya.db",
+      "key": "sahifa_baqariyya",
+      "source": "sahifa",
+      "title_urdu": "صحیفہ باقریہ",
+      "title_latin": "Sahifa Baqariyya",
+      "record_label": "دعا",
+      "size_bytes": 126976,
+      "sha256": "1df95b1349474789ac9b9104f97171401690154e9f56b8f4913d5ebb0e92f63f",
+      "records": {
+        "duas": 52,
+        "sources": 11
+      }
+    },
+    {
+      "name": "sahifa_fatimiyya.db",
+      "key": "sahifa_fatimiyya",
+      "source": "sahifa",
+      "title_urdu": "صحیفہ فاطمیہ",
+      "title_latin": "Sahifa Fatimiyya",
+      "record_label": "دعا",
+      "size_bytes": 167936,
+      "sha256": "d8b48c9bacdb51fd3f67b0ff76368ae1b525cde009e1ae7175a5f54cbc1911ea",
+      "records": {
+        "duas": 72,
+        "sources": 4
+      }
+    },
+    {
+      "name": "sahifa_mahdiyya.db",
+      "key": "sahifa_mahdiyya",
+      "source": "sahifa",
+      "title_urdu": "صحیفہ مہدیہ",
+      "title_latin": "Sahifa Mahdiyya",
+      "record_label": "دعا",
+      "size_bytes": 630784,
+      "sha256": "45f47a8ae273f7c7880f653d6dbd8d3e79762456ed353226f51b4cf0bc2d410e",
+      "records": {
+        "duas": 60,
+        "sources": 22
+      }
+    },
+    {
+      "name": "sahifa_razaviyya.db",
+      "key": "sahifa_razaviyya",
+      "source": "sahifa",
+      "title_urdu": "صحیفہ رضویہ",
+      "title_latin": "Sahifa Razaviyya",
+      "record_label": "دعا",
+      "size_bytes": 618496,
+      "sha256": "53cc35e00256948d6aa4d1a3127b73848e13b831fc6421ecdddbd6b7f47e11c0",
+      "records": {
+        "duas": 128,
+        "sources": 3
       }
     },
     {

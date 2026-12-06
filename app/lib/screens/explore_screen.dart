@@ -83,7 +83,7 @@ class _ExploreScreenState extends State<ExploreScreen> with RouteAware {
     final crescent = _feature('چاند کی رویت');
     final calendar = _feature('اسلامی تقویم');
     final extra = _feature('Xplore Xtra');
-    final encyclopedia = _feature('اثنا عشری انسائکلوپیڈیا');
+    final fatawa = _feature('دینی مسائل');
 
     return Scaffold(
       backgroundColor: const Color(0xFF0B1218),
@@ -135,7 +135,7 @@ class _ExploreScreenState extends State<ExploreScreen> with RouteAware {
               top: safeTop + (safeHeight - wedge.height) / 2,
               width: wedge.width,
               height: wedge.height,
-              child: _WedgePlate(geometry: wedge, feature: encyclopedia),
+              child: _WedgePlate(geometry: wedge, feature: fatawa),
             ),
             Positioned(
               key: const ValueKey<String>('xplore-bottom-right-plate'),
@@ -556,7 +556,7 @@ class _BrandPlate extends StatelessWidget {
   }
 }
 
-/// The wedge on the left edge: the encyclopaedia, cut into the body's edge.
+/// The wedge on the left edge: **دینی مسائل** (fatawa), cut into the body's edge.
 class _WedgePlate extends StatelessWidget {
   const _WedgePlate({required this.geometry, required this.feature});
 
@@ -565,16 +565,16 @@ class _WedgePlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final encyclopedia = feature;
+    final fatawa = feature;
     return Semantics(
       button: true,
-      label: encyclopedia == null
-          ? 'اثنا عشری انسائکلوپیڈیا'
-          : '${encyclopedia.title} — ${encyclopedia.subtitle}',
+      label: fatawa == null
+          ? 'دینی مسائل'
+          : '${fatawa.title} — ${fatawa.subtitle}',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: encyclopedia?.onOpen,
+          onTap: fatawa?.onOpen,
           child: _TrianglePlate(
             geometry: geometry,
             tint: const Color(0xFF7E2731),
@@ -596,7 +596,7 @@ class _WedgePlate extends StatelessWidget {
                       width: iconSize,
                       height: iconSize,
                       child: const Icon(
-                        Icons.menu_book_rounded,
+                        Icons.gavel_rounded,
                         color: Color(0xFFFFE1CE),
                         size: iconSize,
                       ),
@@ -612,7 +612,7 @@ class _WedgePlate extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Text(
-                              'انسائکلوپیڈیا',
+                              'دینی مسائل',
                               style: TextStyle(
                                 fontSize: 15,
                                 height: 1.2,
@@ -621,7 +621,7 @@ class _WedgePlate extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'بارہ ائمہ • عقائد',
+                              'احکام و فتاویٰ',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 height: 1.3,

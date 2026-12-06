@@ -20,13 +20,13 @@ import prepare_databases  # noqa: E402
 
 
 class DatabaseSpecTests(unittest.TestCase):
-    def test_catalogue_covers_nineteen_databases(self):
-        self.assertEqual(len(DATABASES), 19)
+    def test_catalogue_covers_twenty_three_databases(self):
+        self.assertEqual(len(DATABASES), 23)
         self.assertEqual(len([spec for spec in DATABASES if spec.source == "hadith"]), 11)
-        # 9 curated standalones (Quran, Mafatih, Sahifa Sajjadiyya, Sahifa
-        # Alawiyya, Uyun Akhbar al-Rida, Nahj al-Balagha, Sistani, Najafi,
-        # and the encyclopaedia) — 10 bundled hadith books + 9 = 19.
-        self.assertEqual(len(EXTRA_DATABASES), 9)
+        # 13 curated standalones (Quran, Mafatih, 6 Sahifas, Uyun Akhbar al-Rida,
+        # Nahj al-Balagha, Sistani, Najafi, and the WikiShia encyclopaedia) —
+        # 10 bundled hadith books + 13 = 23.
+        self.assertEqual(len(EXTRA_DATABASES), 13)
 
     def test_keys_and_file_names_are_unique(self):
         keys = [spec.key for spec in DATABASES]
@@ -82,8 +82,8 @@ class ManifestTests(unittest.TestCase):
 
     def test_manifest_is_version_two_and_complete(self):
         self.assertEqual(self.manifest["format_version"], 2)
-        self.assertEqual(self.manifest["database_count"], 19)
-        self.assertEqual(len(self.manifest["databases"]), 19)
+        self.assertEqual(self.manifest["database_count"], 23)
+        self.assertEqual(len(self.manifest["databases"]), 23)
 
     def test_every_entry_carries_a_digest_and_titles(self):
         for entry in self.manifest["databases"]:
@@ -105,6 +105,8 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(totals["balagha_paragraphs"], 3742)
         self.assertEqual(totals["sahifa_rows"], 2103)
         self.assertEqual(totals["sahifa_alawiyya_duas"], 160)
+        self.assertEqual(totals["sahifa_collection_duas"], 312)
+        self.assertEqual(totals["encyclopedia_articles"], 3894)
 
     def test_asset_names_match_what_the_app_requests(self):
         """`<name>` + `<extension>` must equal the file publish_databases.py writes."""
@@ -143,6 +145,10 @@ class ManifestTests(unittest.TestCase):
             "mafatihdb-v4.db",
             "Sahifa_Sajjadiyya_full_runtime.sqlite3",
             "Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite",
+            "sahifa_fatimiyya.db",
+            "sahifa_baqariyya.db",
+            "sahifa_razaviyya.db",
+            "sahifa_mahdiyya.db",
             "uyun_akhbar_al_rida_urdu.db",
         ):
             with self.subTest(name):
@@ -162,7 +168,7 @@ class ManifestTests(unittest.TestCase):
         )
         self.assertIsNotNone(block_match, "_bundledDatabaseUpdates missing in library_repository.dart")
         pairs = re.findall(r"'([^']+)'\s*:\s*'([0-9a-f]{64})'", block_match.group(1))
-        self.assertEqual(len(pairs), 4, f"Expected 4 bundled DB updates, got {pairs}")
+        self.assertEqual(len(pairs), 8, f"Expected 8 bundled DB updates, got {pairs}")
         by_name = {entry["name"]: entry for entry in self.manifest["databases"]}
         app_assets = ROOT / "app" / "assets" / "databases"
         for name, dart_hash in pairs:
@@ -172,6 +178,8 @@ class ManifestTests(unittest.TestCase):
                 asset_path = app_assets / name
                 self.assertTrue(asset_path.is_file(), f"{name} missing in app/assets/databases")
                 self.assertEqual(dart_hash, hashlib.sha256(asset_path.read_bytes()).hexdigest())
+        self.assertIn("'athna_ashari_encyclopedia.db'", repo_dart)
+        self.assertFalse((ROOT / "assets" / "athna_ashari_encyclopedia.db.gz").exists())
 
 
 class ValidationTests(unittest.TestCase):
@@ -216,7 +224,7 @@ class ValidationTests(unittest.TestCase):
                     }
                     # Uploaded databases stay byte-for-byte intact; their
                     # reader indexes are added to the app-storage copy at install.
-                    for statement in (() if (spec.source in {"sahifa", "fatwa"} or spec.key == "uyun") else spec.indexes):
+                    for statement in (() if (spec.source in {"sahifa", "fatwa", "encyclopedia"} or spec.key == "uyun") else spec.indexes):
                         name = statement.split("shia_", 1)[1].split(" ")[0]
                         self.assertIn(f"shia_{name}", indexes)
                 finally:
@@ -275,11 +283,9 @@ if __name__ == "__main__":
 
 
 class SelectedEncyclopediaTests(unittest.TestCase):
-    """The reader edition is built from «اثنا عشری انسائکلوپیڈیا (منتخب).zip».
-
-    1.21 dropped the Wikishia topic notes that 1.20 had merged in: the app must
-    show the selected Urdu-Wikipedia corpus alone, and every «ماخذ» link must be
-    a ur.wikipedia.org revision of that corpus.
+    """1.33 ships the 3,894-article Urdu WikiShia Twelver Shia Encyclopedia
+    (`assets/athna_ashri_encyclopedia.db.gz`), retiring the old 574-article
+    Wikipedia file (`athna_ashari_encyclopedia.db.gz`).
     """
 
     @classmethod
@@ -290,7 +296,7 @@ class SelectedEncyclopediaTests(unittest.TestCase):
 
         cls._directory = tempfile.TemporaryDirectory(prefix="shiaverse-enc-")
         database = Path(cls._directory.name) / "encyclopedia.db"
-        with gzip.open(ROOT / "assets" / "athna_ashari_encyclopedia.db.gz", "rb") as packed:
+        with gzip.open(ROOT / "assets" / "athna_ashri_encyclopedia.db.gz", "rb") as packed:
             database.write_bytes(packed.read())
         cls.db = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)
         cls.db.row_factory = sqlite3.Row
@@ -300,51 +306,44 @@ class SelectedEncyclopediaTests(unittest.TestCase):
         cls.db.close()
         cls._directory.cleanup()
 
-    def test_article_count_is_the_selected_corpus(self):
-        articles = self.db.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
-        self.assertEqual(articles, 574)
+    def test_old_wikipedia_archive_is_removed(self):
+        self.assertFalse((ROOT / "assets" / "athna_ashari_encyclopedia.db.gz").exists())
 
-    def test_every_section_keeps_a_wikipedia_revision_url(self):
+    def test_article_and_structure_counts_match_wikishia_corpus(self):
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM articles").fetchone()[0], 3894)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM sections").fetchone()[0], 27751)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM source_references").fetchone()[0], 87515)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM topics").fetchone()[0], 29)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM topic_articles").fetchone()[0], 2261)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM aliases").fetchone()[0], 14617)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM imams").fetchone()[0], 12)
+
+    def test_every_section_keeps_a_wikishia_url(self):
         rows = self.db.execute(
-            "SELECT COUNT(*) FROM sections WHERE source_url LIKE 'https://ur.wikipedia.org/%'"
+            "SELECT COUNT(*) FROM sections WHERE source_url LIKE 'https://ur.wikishia.net/%'"
         ).fetchone()[0]
         total = self.db.execute("SELECT COUNT(*) FROM sections").fetchone()[0]
         self.assertEqual(rows, total)
         blank = self.db.execute("SELECT COUNT(*) FROM sections WHERE source_url = ''").fetchone()[0]
         self.assertEqual(blank, 0)
 
-    def test_no_wikishia_material_survives(self):
-        sections = self.db.execute(
-            "SELECT COUNT(*) FROM sections WHERE source_url LIKE '%wikishia%'"
-        ).fetchone()[0]
-        references = self.db.execute(
-            "SELECT COUNT(*) FROM source_references WHERE source_url LIKE '%wikishia%'"
-        ).fetchone()[0]
-        self.assertEqual(sections + references, 0)
-        # «مرجع تقلید» arrived only with the retired notes.
-        row = self.db.execute(
-            "SELECT COUNT(*) FROM articles WHERE title_ur = 'مرجع تقلید'"
-        ).fetchone()[0]
-        self.assertEqual(row, 0)
+    def test_license_metadata_credits_wikishia_cc_by_sa_4(self):
+        meta = dict(self.db.execute("SELECT key, value FROM metadata").fetchall())
+        self.assertEqual(meta.get("license"), "CC BY-SA 4.0")
+        self.assertIn("WikiShia", meta.get("attribution", ""))
+        self.assertEqual(meta.get("source"), "https://ur.wikishia.net")
 
-    def test_a_central_article_is_still_readable(self):
-        article = self.db.execute(
-            "SELECT id, group_id FROM articles WHERE title_ur = 'حسین بن علی'"
-        ).fetchone()
-        self.assertIsNotNone(article)
-        sections = self.db.execute(
-            "SELECT COUNT(*) FROM sections WHERE article_id = ?", (article["id"],)
-        ).fetchone()[0]
-        self.assertGreater(sections, 0)
-        hosts = {
-            row[0]
-            for row in self.db.execute(
-                "SELECT DISTINCT rtrim(substr(source_url, 1, instr(source_url, '/w/')), '/') "
-                "FROM sections WHERE article_id = ?",
-                (article["id"],),
-            )
-        }
-        self.assertEqual(hosts, {"https://ur.wikipedia.org"})
+    def test_every_imam_article_is_readable(self):
+        imams = self.db.execute(
+            "SELECT i.imam_number, a.id, a.title_ur FROM imams i JOIN articles a ON a.id = i.article_id "
+            "ORDER BY i.imam_number"
+        ).fetchall()
+        self.assertEqual(len(imams), 12)
+        for row in imams:
+            sections = self.db.execute(
+                "SELECT COUNT(*) FROM sections WHERE article_id = ?", (row["id"],)
+            ).fetchone()[0]
+            self.assertGreater(sections, 0, f"Imam {row['imam_number']} has no sections")
 
     def test_related_links_never_dangle(self):
         dangling = self.db.execute(

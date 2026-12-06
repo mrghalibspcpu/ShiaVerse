@@ -37,6 +37,10 @@ const List<Color> kBookPalette = <Color>[
   Color(0xFFEF6C00), // orange
   Color(0xFF546E7A), // steel
   Color(0xFFC0CA33), // yellow-green
+  Color(0xFF9C3566), // rose plum — Sahifa Fatimiyya
+  Color(0xFF9D6A24), // antique amber — Sahifa Baqariyya
+  Color(0xFF1A848E), // turquoise jade — Sahifa Razaviyya
+  Color(0xFF5641A6), // midnight indigo — Sahifa Mahdiyya
 ];
 
 /// The icon colour of [book]: its position in the library, so neighbours in

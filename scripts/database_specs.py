@@ -89,28 +89,29 @@ HADITH_BOOKS: tuple[tuple[str, str, str], ...] = (
 )
 
 EXTRA_DATABASES: tuple[DatabaseSpec, ...] = (
-    # The curated encyclopaedia. The checked-in file is the gzipped reader
-    # edition built by scripts/build_encyclopedia_db.py from the Drive corpus;
-    # the plain .db is materialised by collect_databases() (and is git-ignored,
-    # like the other expanded database files).
+    # The WikiShia Twelver Shia encyclopaedia (3,894 Urdu articles, CC BY-SA 4.0).
+    # Committed gzipped as assets/athna_ashri_encyclopedia.db.gz; replaces the
+    # retired 574-article Wikipedia edition (athna_ashari_encyclopedia.db.gz).
     DatabaseSpec(
-        name="athna_ashari_encyclopedia.db",
+        name="athna_ashri_encyclopedia.db",
         source="encyclopedia",
         key="athna_ashari_encyclopedia",
         title_urdu="اثنا عشری انسائکلوپیڈیا",
         title_latin="Twelver Shia Encyclopedia",
         origin="assets",
         tables={
-            "articles": {"id", "title_ur", "group_id", "source_url", "history_url",
-                         "revision_id", "character_count", "excerpt", "license_id",
-                         "attribution"},
+            "articles": {"id", "title_ur", "title_search", "group_id", "source_url",
+                         "history_url", "revision_id", "character_count", "excerpt",
+                         "license_id", "attribution"},
             "groups": {"id", "slug", "title_ur", "sort_order", "article_count"},
             "sections": {"id", "article_id", "ordinal", "heading_ur",
                          "heading_level", "anchor", "source_url", "plain_text"},
             "source_references": {"id", "article_id", "reference_anchor",
                                   "reference_text", "source_url"},
             "imams": {"imam_number", "article_id"},
-            "topics": {"id", "slug", "title_ur", "article_id", "article_count"},
+            "topics": {"id", "slug", "title_ur", "sort_order"},
+            "topic_articles": {"topic_id", "article_id"},
+            "aliases": {"id", "article_id", "alias", "alias_search"},
             "related_articles": {"source_article_id", "target_article_id", "target_title"},
         },
         indexes=(
@@ -146,6 +147,18 @@ EXTRA_DATABASES: tuple[DatabaseSpec, ...] = (
                 "ماخذ_گروہ": {"گروہ_شناخت", "مطبوعہ_صفحہ_آغاز", "پہلی_دعا_کا_نمبر", "آخری_دعا_کا_نمبر", "دعاؤں_کی_تعداد"}},
         indexes=('CREATE INDEX IF NOT EXISTS shia_alawiyya_group ON "دعائیں"("گروہ_شناخت", "دعا_نمبر")',),
         record_label="دعا"),
+    *(DatabaseSpec(name=f"{key}.db", source="sahifa", key=key,
+        title_urdu=title, title_latin=latin, origin="assets",
+        tables={"duas": {"id", "sahifa_number", "chapter", "urdu_title", "urdu_category",
+                         "occasion_or_purpose", "arabic_text", "urdu_translation",
+                         "urdu_ritual_instructions", "source_url"},
+                "sources": {"id", "name", "url", "notes"}},
+        indexes=("CREATE INDEX IF NOT EXISTS shia_sahifa_duas_chapter ON duas(chapter, id)",),
+        record_label="دعا") for key, title, latin in (
+            ("sahifa_fatimiyya", "صحیفہ فاطمیہ", "Sahifa Fatimiyya"),
+            ("sahifa_baqariyya", "صحیفہ باقریہ", "Sahifa Baqariyya"),
+            ("sahifa_razaviyya", "صحیفہ رضویہ", "Sahifa Razaviyya"),
+            ("sahifa_mahdiyya", "صحیفہ مہدیہ", "Sahifa Mahdiyya"))),
     *(DatabaseSpec(name=f"{key}_urdu_fatawa.sqlite", source="fatwa", key=key,
         title_urdu=title, title_latin=latin, origin="assets",
         tables={"question_answers": {"entry_id", "category_id", "question_ur", "answer_ur", "source_url", "source_ref"},

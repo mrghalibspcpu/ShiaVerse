@@ -45,9 +45,9 @@ void main() {
 
   group('corpus catalogue', () {
     test('lists the 11 hadith books plus the curated collections', () {
-      // Nine extra collections: Quran, Mafatih, Sahifa Sajjadiyya, Sahifa
-      // Alawiyya, Nahj al-Balagha, the curated encyclopaedia and the three marjas.
-      expect(BookDefinition.all, hasLength(20));
+      // 13 extra collections: Quran, Mafatih, 6 Sahifas, Nahj al-Balagha, the
+      // curated encyclopaedia and the three marjas (Khamenei kept for old refs).
+      expect(BookDefinition.all, hasLength(24));
       expect(BookDefinition.hadithBooks, hasLength(11));
       expect(
         BookDefinition.newBooks.map((book) => book.key),
@@ -55,6 +55,8 @@ void main() {
       );
       expect(BookDefinition.byKey('athna_ashari_encyclopedia')?.source,
           CorpusSource.encyclopedia);
+      expect(BookDefinition.byKey('athna_ashari_encyclopedia')?.fileName,
+          'athna_ashri_encyclopedia.db');
       expect(BookDefinition.byKey('uyun')?.fileName, 'uyun_akhbar_al_rida_urdu.db');
       expect(BookDefinition.byKey('uyun')?.source, CorpusSource.hadith);
       expect(BookDefinition.byKey('tahzeeb'), isNull);
@@ -67,6 +69,10 @@ void main() {
       expect(BookDefinition.byKey('mafatih')?.fileName, 'mafatihdb-v4.db');
       expect(BookDefinition.byKey('sahifa_alawiyya')?.fileName,
           'Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite');
+      expect(BookDefinition.byKey('sahifa_fatimiyya')?.fileName, 'sahifa_fatimiyya.db');
+      expect(BookDefinition.byKey('sahifa_baqariyya')?.fileName, 'sahifa_baqariyya.db');
+      expect(BookDefinition.byKey('sahifa_razaviyya')?.fileName, 'sahifa_razaviyya.db');
+      expect(BookDefinition.byKey('sahifa_mahdiyya')?.fileName, 'sahifa_mahdiyya.db');
       expect(BookDefinition.byKey('nahjul_balagha')?.source, CorpusSource.balagha);
       expect(BookDefinition.byKey('does-not-exist'), isNull);
     });
@@ -273,28 +279,32 @@ void main() {
   });
 
   group('dua library entry', () {
-    test('Mafatih al-Jinan, Sahifa Sajjadiyya and Sahifa Alawiyya share one tile', () {
+    test('Mafatih al-Jinan and all six Sahifas share one tile', () {
       expect(
         duaCollectionBooks.map((book) => book.key).toList(),
-        ['mafatih', 'sahifa', 'sahifa_alawiyya'],
+        [
+          'mafatih',
+          'sahifa',
+          'sahifa_alawiyya',
+          'sahifa_fatimiyya',
+          'sahifa_baqariyya',
+          'sahifa_razaviyya',
+          'sahifa_mahdiyya',
+        ],
       );
       expect(duaCollectionBooks.first.source, CorpusSource.dua);
-      expect(duaCollectionBooks[1].source, CorpusSource.sahifa);
-      expect(duaCollectionBooks.last.source, CorpusSource.sahifa);
-      expect(kDuaCollectionTitle, contains('مفاتیح الجنان'));
-      expect(kDuaCollectionTitle, contains('صحیفہ سجادیہ'));
-      expect(kDuaCollectionTitle, contains('علویہ'));
+      for (final sahifa in duaCollectionBooks.skip(1)) {
+        expect(sahifa.source, CorpusSource.sahifa);
+      }
+      expect(kDuaCollectionTitle, 'مفاتیح الجنان و صحائف');
     });
 
-    test('none of the three books also gets a card of its own', () {
+    test('none of the seven dua books also gets a card of its own', () {
       final keys = featuredCollections.map((book) => book.key).toSet();
       for (final book in duaCollectionBooks) {
         expect(keys, isNot(contains(book.key)));
+        expect(BookDefinition.byKey(book.key), isNotNull);
       }
-      // All three books are still in the library itself (search, downloads, links).
-      expect(BookDefinition.byKey('mafatih'), isNotNull);
-      expect(BookDefinition.byKey('sahifa'), isNotNull);
-      expect(BookDefinition.byKey('sahifa_alawiyya'), isNotNull);
     });
   });
 

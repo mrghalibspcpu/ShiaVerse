@@ -1,4 +1,4 @@
-"""Replay every page of the actual Dart index queries against all 19 books."""
+"""Replay every page of the actual Dart index queries against all 23 books."""
 import sqlite3
 import sys
 import unittest
@@ -8,6 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from prepare_databases import collect_databases
 from verify_client_sql import extract_query
+
+STRUCTURED_SAHIFAS = {
+    'sahifa_fatimiyya': 72,
+    'sahifa_baqariyya': 52,
+    'sahifa_razaviyya': 128,
+    'sahifa_mahdiyya': 60,
+}
 
 
 class FullSearchCoverageTests(unittest.TestCase):
@@ -19,22 +26,28 @@ class FullSearchCoverageTests(unittest.TestCase):
             'balagha': 'WHERE x.Type BETWEEN 1 AND 3\n          ORDER BY record_id',
             'sahifa': 'SELECT d.ID AS record_id, d.t_id * 10000',
             'sahifa_alawiyya': "'صحیفہ علویہ' AS chapter_title",
+            'sahifa_structured': "COALESCE(d.occasion_or_purpose, '') AS commentary",
             'uyun': "CASE WHEN d.\"ماخذ_کا_عنوان\" LIKE 'جلد 2%' THEN 'جلد ۲'",
             'fatwa': 'SELECT q.rowid AS record_id, q.category_id AS section_id',
             'encyclopedia': 'FROM sections AS s JOIN articles AS a ON a.id = s.article_id\n          ORDER BY s.article_id, s.ordinal',
         }
         with collect_databases() as collected:
-            self.assertEqual(len(collected), 19)
+            self.assertEqual(len(collected), 23)
             for spec, path in collected:
                 with self.subTest(book=spec.key), sqlite3.connect(path) as db:
-                    frag_key = spec.key if spec.key in {'sahifa_alawiyya', 'uyun'} else spec.source
+                    if spec.key in STRUCTURED_SAHIFAS:
+                        frag_key = 'sahifa_structured'
+                    elif spec.key in {'sahifa_alawiyya', 'uyun'}:
+                        frag_key = spec.key
+                    else:
+                        frag_key = spec.source
                     query = extract_query(fragments[frag_key])
                     if spec.source in {'sahifa', 'fatwa'} or spec.key == 'uyun':
                         query = f'SELECT * FROM ({query}) ORDER BY record_id LIMIT ? OFFSET ?'
                     expected = sum(db.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
                                    for t in ({'hadith': ['دعائیں'] if spec.key == 'uyun' else ['Parags'], 'quran': ['Quran'], 'dua': ['M_items'],
                                               'balagha': ['balaghatext'],
-                                              'sahifa': ['دعائیں'] if spec.key == 'sahifa_alawiyya' else ['saheefa_data'],
+                                              'sahifa': ['دعائیں'] if spec.key == 'sahifa_alawiyya' else (['duas'] if spec.key in STRUCTURED_SAHIFAS else ['saheefa_data']),
                                               'fatwa': ['question_answers'],
                                               'encyclopedia': ['sections']}[spec.source]))
                     if spec.key == 'uyun':
@@ -47,6 +60,8 @@ class FullSearchCoverageTests(unittest.TestCase):
                         ).fetchone()[0]
                     elif spec.key == 'sahifa_alawiyya':
                         expected = db.execute('SELECT COUNT(*) FROM "دعائیں"').fetchone()[0]
+                    elif spec.key in STRUCTURED_SAHIFAS:
+                        expected = db.execute('SELECT COUNT(*) FROM duas').fetchone()[0]
                     elif spec.source == 'sahifa':
                         # Only the book's 83 supplications are indexed; the
                         # remaining t_id values are site furniture.
@@ -72,8 +87,12 @@ class FullSearchCoverageTests(unittest.TestCase):
                         )
                     elif spec.key == 'sahifa_alawiyya':
                         self.assertEqual(len(seen), 160)
+                    elif spec.key in STRUCTURED_SAHIFAS:
+                        self.assertEqual(len(seen), STRUCTURED_SAHIFAS[spec.key])
                     elif spec.key == 'uyun':
                         self.assertEqual(len(seen), 954)
+                    elif spec.source == 'encyclopedia':
+                        self.assertEqual(len(seen), 27751)
                     elif spec.source == 'sahifa':
                         # The refreshed Drive edition contains just the 83
                         # reader sections, with Arabic and Urdu rows.

@@ -8,10 +8,14 @@ app/assets/databases/*.sqlite3
 assets/databases/*.sqlite
 assets/databases/*.sqlite3
 # Hash-pinned replacements bundled so existing installs have Mafatih,
-# Sahifa Sajjadiyya, and Sahifa Alawiyya immediately offline.
+# all six Sahifas, and Uyun Akhbar al-Rida immediately offline.
 !app/assets/databases/mafatihdb-v4.db
 !app/assets/databases/Sahifa_Sajjadiyya_full_runtime.sqlite3
 !app/assets/databases/Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite
+!app/assets/databases/sahifa_fatimiyya.db
+!app/assets/databases/sahifa_baqariyya.db
+!app/assets/databases/sahifa_razaviyya.db
+!app/assets/databases/sahifa_mahdiyya.db
 !app/assets/databases/uyun_akhbar_al_rida_urdu.db
 app/assets/databases/*.db-shm
 app/assets/databases/*.db-wal
@@ -47,10 +51,16 @@ app/android/app/owner-release-key.jks
 ShiaVerse-*-apk.zip
 deliverables/
 
-# The encyclopaedia reader edition is committed gzipped; the expanded .db is a
-# build artefact (scripts/build_encyclopedia_db.py writes it on demand).
+# The encyclopaedia reader edition is committed gzipped; expanded copies are
+# ignored like the other expanded database files.
 assets/athna_ashari_encyclopedia.db
+assets/athna_ashri_encyclopedia.db
 assets/Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite
+assets/sahifa_fatimiyya.db
+assets/sahifa_baqariyya.db
+assets/sahifa_razaviyya.db
+assets/sahifa_mahdiyya.db
+assets/uyun_akhbar_al_rida_urdu.db
 
 # Raw source artwork generated during wallpaper preparation.
 docs/assets-src/*_raw.jpg

@@ -170,6 +170,10 @@ void main() {
       expect(StudyTrack.mafatih.bookKey, 'mafatih');
       expect(StudyTrack.sahifa.bookKey, 'sahifa');
       expect(StudyTrack.sahifaAlawiyya.bookKey, 'sahifa_alawiyya');
+      expect(StudyTrack.sahifaFatimiyya.bookKey, 'sahifa_fatimiyya');
+      expect(StudyTrack.sahifaBaqariyya.bookKey, 'sahifa_baqariyya');
+      expect(StudyTrack.sahifaRazaviyya.bookKey, 'sahifa_razaviyya');
+      expect(StudyTrack.sahifaMahdiyya.bookKey, 'sahifa_mahdiyya');
       expect(StudyTrack.alkafi.bookKey, 'alkafi');
       expect(StudyTrack.uyun.bookKey, 'uyun');
       expect(StudyTrack.encyclopedia.bookKey, 'athna_ashari_encyclopedia');

@@ -23,10 +23,14 @@ enum StudyTrack {
   /// ختمِ قرآن: the 604 pages of the mushaf.
   quran('قرآنِ کریم', 'مصحف کے ۶۰۴ صفحات'),
 
-  /// All three dua collections remain separately selectable in the library.
+  /// All seven dua collections remain separately selectable in the library.
   mafatih('مفاتیح الجنان', 'دعائیں، اعمال اور زیارات'),
   sahifa('صحیفہ سجادیہ', 'صحیفے اور مناجات کی ۸۳ دعائیں'),
   sahifaAlawiyya('صحیفہ علویہ', 'امیرالمومنین علیہ السلام کی ۱۶۰ دعائیں'),
+  sahifaFatimiyya('صحیفہ فاطمیہ', 'حضرت فاطمہ زہرا سلام اللہ علیہا کی ۷۲ دعائیں'),
+  sahifaBaqariyya('صحیفہ باقریہ', 'امام محمد باقر علیہ السلام کی ۵۲ دعائیں'),
+  sahifaRazaviyya('صحیفہ رضویہ', 'امام علی رضا علیہ السلام کی ۱۲۸ دعائیں'),
+  sahifaMahdiyya('صحیفہ مہدیہ', 'امام مہدی علیہ السلام کی ۶۰ دعائیں'),
 
   /// نہج البلاغہ's sermons (خطبات), letters (خطوط), and wisdom (حکمت).
   balaghaSermons('نہج البلاغہ — خطبات', 'امیر المومنین علیہ السلام کے خطبات'),
@@ -50,7 +54,7 @@ enum StudyTrack {
   /// in this new study picker, matching the visible دینی مسائل selection.
   sistani('فتاویٰ — آیت اللہ سیستانی', 'احکام اور مسائل'),
   najafi('فتاویٰ — آیت اللہ نجفی', 'احکام اور مسائل'),
-  encyclopedia('اثنا عشری انسائکلوپیڈیا', 'منتخب اردو مضامین');
+  encyclopedia('اثنا عشری انسائکلوپیڈیا', '4000 کے قریب مضامین پر مشتمل');
 
   const StudyTrack(this.titleUrdu, this.subtitleUrdu);
 
@@ -63,6 +67,10 @@ enum StudyTrack {
         StudyTrack.mafatih => 'mafatih',
         StudyTrack.sahifa => 'sahifa',
         StudyTrack.sahifaAlawiyya => 'sahifa_alawiyya',
+        StudyTrack.sahifaFatimiyya => 'sahifa_fatimiyya',
+        StudyTrack.sahifaBaqariyya => 'sahifa_baqariyya',
+        StudyTrack.sahifaRazaviyya => 'sahifa_razaviyya',
+        StudyTrack.sahifaMahdiyya => 'sahifa_mahdiyya',
         StudyTrack.balaghaSermons || StudyTrack.balaghaLetters || StudyTrack.balaghaWisdom =>
           'nahjul_balagha',
         StudyTrack.alkafi => 'alkafi',
@@ -96,7 +104,14 @@ enum StudyTrack {
   /// twenty-one books stay findable on a phone.
   StudyCategory get category => switch (this) {
         StudyTrack.quran => StudyCategory.quran,
-        StudyTrack.mafatih || StudyTrack.sahifa || StudyTrack.sahifaAlawiyya => StudyCategory.dua,
+        StudyTrack.mafatih ||
+        StudyTrack.sahifa ||
+        StudyTrack.sahifaAlawiyya ||
+        StudyTrack.sahifaFatimiyya ||
+        StudyTrack.sahifaBaqariyya ||
+        StudyTrack.sahifaRazaviyya ||
+        StudyTrack.sahifaMahdiyya =>
+          StudyCategory.dua,
         StudyTrack.balaghaSermons ||
         StudyTrack.balaghaLetters ||
         StudyTrack.balaghaWisdom =>
@@ -119,7 +134,14 @@ enum StudyTrack {
   String get unitLabelUrdu => switch (this) {
         StudyTrack.quran => 'صفحہ',
         StudyTrack.balaghaSermons || StudyTrack.balaghaLetters || StudyTrack.balaghaWisdom => 'نمبر',
-        StudyTrack.mafatih || StudyTrack.sahifa || StudyTrack.sahifaAlawiyya => 'دعا',
+        StudyTrack.mafatih ||
+        StudyTrack.sahifa ||
+        StudyTrack.sahifaAlawiyya ||
+        StudyTrack.sahifaFatimiyya ||
+        StudyTrack.sahifaBaqariyya ||
+        StudyTrack.sahifaRazaviyya ||
+        StudyTrack.sahifaMahdiyya =>
+          'دعا',
         StudyTrack.encyclopedia => 'مضمون',
         StudyTrack.sistani || StudyTrack.najafi => 'باب',
         _ => 'متن',

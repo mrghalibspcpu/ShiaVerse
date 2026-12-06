@@ -14,8 +14,8 @@ import '../models.dart';
 import '../reader_navigation.dart';
 import '../screens/balagha_screen.dart';
 import '../screens/dua_collection_screen.dart';
-import '../screens/fatawa_screen.dart';
 import '../screens/library_screen.dart' show HadithBooksScreen;
+import '../screens/new_books_screen.dart';
 import '../screens/prayer_times_screen.dart';
 import '../screens/quran_screen.dart';
 import '../screens/tasbeeh_screen.dart';
@@ -73,8 +73,8 @@ enum HomeSection {
     Color(0xFF073B42),
   ),
   duas(
-    'مفاتیح الجنان\nصحیفہ سجادیہ\nصحیفہ علویہ',
-    '',
+    'مفاتیح الجنان و صحائف',
+    '۷ کتبِ ادعیہ و مناجات',
     Icons.mosque,
     Color(0xFF135C78),
     Color(0xFF082F44),
@@ -86,10 +86,10 @@ enum HomeSection {
     Color(0xFF23563F),
     Color(0xFF0E2E20),
   ),
-  fatawa(
-    'دینی مسائل',
-    'احکام و فتاویٰ',
-    Icons.gavel_rounded,
+  encyclopedia(
+    'اثنا عشری انسائکلوپیڈیا',
+    '4000 کے قریب مضامین پر مشتمل',
+    Icons.travel_explore_rounded,
     Color(0xFF4A2260),
     Color(0xFF27103A),
   );
@@ -113,7 +113,8 @@ enum HomeSection {
         HomeSection.hadith => BookDefinition.hadithBooks.any(library.isInstalled),
         HomeSection.duas => duaCollectionBooks.any(library.isInstalled),
         HomeSection.balagha => library.isInstalled(BookDefinition.bookFor(CorpusSource.balagha)!),
-        HomeSection.fatawa => fatawaBooks.any(library.isInstalled),
+        HomeSection.encyclopedia =>
+          library.isInstalled(BookDefinition.byKey('athna_ashari_encyclopedia')!),
       };
 
   Widget screen(LibraryRepository library, VoidCallback? onOpenData) => switch (this) {
@@ -121,18 +122,27 @@ enum HomeSection {
         HomeSection.hadith => HadithBooksScreen(library: library, onOpenData: onOpenData),
         HomeSection.duas => DuaCollectionScreen(library: library, onOpenData: onOpenData),
         HomeSection.balagha => BalaghaHomeScreen(library: library),
-        HomeSection.fatawa => FatawaCollectionScreen(library: library, onOpenData: onOpenData),
+        HomeSection.encyclopedia => EncyclopediaBrowseScreen(
+            library: library,
+            book: BookDefinition.byKey('athna_ashari_encyclopedia')!,
+            onOpenData: onOpenData,
+          ),
       };
 }
 
 /// Opens a collection from the dashboard (or from the bottom panel): its own
-/// screen when the book is installed, the download screen when it is not.
+/// screen (or frosted-glass picker for **مفاتیح الجنان و صحائف**) when
+/// installed, and the download screen when not installed.
 Future<void> openHomeSection(
   BuildContext context, {
   required LibraryRepository library,
   required HomeSection section,
   VoidCallback? onOpenData,
 }) async {
+  if (section == HomeSection.duas) {
+    await showDuaCollectionSheet(context, library: library, onOpenData: onOpenData);
+    return;
+  }
   if (!section.isInstalled(library)) {
     onOpenData?.call();
     return;

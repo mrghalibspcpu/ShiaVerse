@@ -7,9 +7,9 @@ extension CorpusSourceX on CorpusSource {
         CorpusSource.quran => 'قرآنِ کریم',
         CorpusSource.dua => 'دعائیں و اعمال',
         CorpusSource.balagha => 'نہج البلاغہ',
-        CorpusSource.sahifa => 'صحیفہ سجادیہ و علویہ',
+        CorpusSource.sahifa => 'صحائف و ادعیہ',
         CorpusSource.fatwa => 'فتاویٰ',
-        CorpusSource.encyclopedia => 'نئی کتابیں',
+        CorpusSource.encyclopedia => 'انسائکلوپیڈیا',
       };
 
   /// Wire value stored in the search index and the manifest.
@@ -41,20 +41,23 @@ List<BookDefinition> get fatawaBooks => BookDefinition.all
     .where((book) => book.source == CorpusSource.fatwa && book.key != 'khamenei')
     .toList();
 
-/// Mafatih al-Jinan, Sahifa Sajjadiyya, and Sahifa Alawiyya are offered as ONE
-/// library entry: the reader opens the dua collection and picks the book there,
-/// the same way the fatawa tile offers the marjas.
+/// Mafatih al-Jinan and the six Sahifas are offered as ONE library entry:
+/// tapping opens a frosted glass picker with all seven dua books.
 const String kDuaCollectionKey = 'dua_collection';
-const String kDuaCollectionTitle = 'مفاتیح الجنان و صحیفہ سجادیہ و علویہ';
+const String kDuaCollectionTitle = 'مفاتیح الجنان و صحائف';
 const String kDuaCollectionSubtitle = 'دعائیں، زیارات، اعمال اور مناجات';
 const String kDuaCollectionHint = 'کتاب منتخب کریں';
 
-/// The three books behind the combined dua tile: Mafatih, Sahifa Sajjadiyya,
-/// and Sahifa Alawiyya.
+/// The seven books behind the combined dua tile: Mafatih al-Jinan followed by
+/// Sahifa Sajjadiyya, Alawiyya, Fatimiyya, Baqariyya, Razaviyya, and Mahdiyya.
 List<BookDefinition> get duaCollectionBooks => [
       BookDefinition.byKey('mafatih')!,
       BookDefinition.byKey('sahifa')!,
       BookDefinition.byKey('sahifa_alawiyya')!,
+      BookDefinition.byKey('sahifa_fatimiyya')!,
+      BookDefinition.byKey('sahifa_baqariyya')!,
+      BookDefinition.byKey('sahifa_razaviyya')!,
+      BookDefinition.byKey('sahifa_mahdiyya')!,
     ];
 
 /// Collections with a card of their own on the home row. The fatawa and the
@@ -164,15 +167,14 @@ class BookDefinition {
       source: CorpusSource.balagha,
       recordLabel: 'فقرا',
     ),
-    // The curated encyclopaedia. It is appended near the end on purpose:
-    // `bookAccent` indexes this list, so no existing book changes colour, and
-    // every older key/file name stays exactly where it was.
+    // The curated encyclopaedia (3,894 Urdu WikiShia articles, CC BY-SA 4.0).
+    // Kept at its stable index so `bookAccent` never shifts earlier books.
     BookDefinition(
       key: 'athna_ashari_encyclopedia',
-      fileName: 'athna_ashari_encyclopedia.db',
+      fileName: 'athna_ashri_encyclopedia.db',
       titleUrdu: 'اثنا عشری انسائکلوپیڈیا',
       titleLatin: 'Twelver Shia Encyclopedia',
-      description: 'ائمہ، اہل بیت، عقائد، عبادات، کتب اور مقامات — اردو ویکیپیڈیا کے منتخب ۵۷۴ مضامین، اصل ماخذ کے ساتھ',
+      description: '4000 کے قریب مضامین پر مشتمل — ائمہ، اہل بیت، عقائد، تاریخ، شخصیات اور مقامات (ویکی شیعہ)',
       source: CorpusSource.encyclopedia,
       recordLabel: 'مضمون',
     ),
@@ -184,6 +186,44 @@ class BookDefinition {
       description: 'شیخ صدوق — امام علی بن موسیٰ الرضا (ع) کی احادیث، مناظرات اور سوانح',
       source: CorpusSource.hadith,
       recordLabel: 'حدیث نمبر',
+    ),
+    // 1.33: four additional Sahifa supplication collections, appended at the
+    // end so earlier `bookAccent` indices remain untouched.
+    BookDefinition(
+      key: 'sahifa_fatimiyya',
+      fileName: 'sahifa_fatimiyya.db',
+      titleUrdu: 'صحیفہ فاطمیہ',
+      titleLatin: 'Sahifa Fatimiyya',
+      description: 'حضرت فاطمہ زہرا (س) سے منسوب ۷۲ دعائیں، تسبیحات اور مناجات',
+      source: CorpusSource.sahifa,
+      recordLabel: 'دعا',
+    ),
+    BookDefinition(
+      key: 'sahifa_baqariyya',
+      fileName: 'sahifa_baqariyya.db',
+      titleUrdu: 'صحیفہ باقریہ',
+      titleLatin: 'Sahifa Baqariyya',
+      description: 'امام محمد باقر (ع) سے منسوب ۵۲ دعائیں، تعقیبات اور مناجات',
+      source: CorpusSource.sahifa,
+      recordLabel: 'دعا',
+    ),
+    BookDefinition(
+      key: 'sahifa_razaviyya',
+      fileName: 'sahifa_razaviyya.db',
+      titleUrdu: 'صحیفہ رضویہ',
+      titleLatin: 'Sahifa Razaviyya',
+      description: 'امام علی رضا (ع) سے منسوب ۱۲۸ دعائیں، قنوت، حرز اور مناجات',
+      source: CorpusSource.sahifa,
+      recordLabel: 'دعا',
+    ),
+    BookDefinition(
+      key: 'sahifa_mahdiyya',
+      fileName: 'sahifa_mahdiyya.db',
+      titleUrdu: 'صحیفہ مہدیہ',
+      titleLatin: 'Sahifa Mahdiyya',
+      description: 'امام مہدی (عج) سے منسوب ۶۰ دعائیں، دعائے فرج، ندبہ اور توسّل',
+      source: CorpusSource.sahifa,
+      recordLabel: 'دعا',
     ),
   ];
 

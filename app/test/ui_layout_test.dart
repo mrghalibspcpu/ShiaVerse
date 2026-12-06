@@ -101,10 +101,16 @@ void main() {
     tasbeeh.dispose();
   }
 
-  Widget host(PrayerController prayer, TasbeehController tasbeeh, Widget child, {double textScale = 1}) {
+  Widget host(
+    PrayerController prayer,
+    TasbeehController tasbeeh,
+    Widget child, {
+    double textScale = 1,
+    bool dark = false,
+  }) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildLightTheme(),
+      theme: dark ? buildDarkTheme() : buildLightTheme(),
       builder: (context, inner) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
         child: PrayerScope(
@@ -212,10 +218,11 @@ void main() {
       expect(find.text('ترجمہ و تفسیر کے ساتھ'), findsOneWidget);
       expect(find.text('۱۱ کتبِ احادیث'), findsOneWidget);
       expect(find.text('مکمل'), findsNothing);
-      expect(find.text('مفاتیح الجنان\nصحیفہ سجادیہ\nصحیفہ علویہ'), findsOneWidget);
+      expect(find.text('مفاتیح الجنان و صحائف'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);
-      expect(find.text('دینی مسائل'), findsOneWidget);
-      expect(find.text('احکام و فتاویٰ'), findsOneWidget);
+      expect(find.text('اثنا عشری انسائکلوپیڈیا'), findsOneWidget);
+      expect(find.text('4000 کے قریب مضامین پر مشتمل'), findsOneWidget);
+      expect(find.text('دینی مسائل'), findsNothing);
       expect(find.text('پوری لائبریری میں تلاش کریں…'), findsOneWidget);
       expect(find.byType(HomeDockBar), findsOneWidget);
       final prayerBottom = tester.getRect(find.byKey(const ValueKey<String>('home-prayer-card'))).bottom;
@@ -265,8 +272,34 @@ void main() {
     await tester.pumpWidget(host(prayer, tasbeeh, homeScreen()));
     await settle(tester);
     expect(find.byType(HomeDashboard), findsOneWidget);
-    expect(find.text('دینی مسائل'), findsOneWidget);
+    expect(find.text('اثنا عشری انسائکلوپیڈیا'), findsOneWidget);
     await shoot(tester, 'home-short');
+    await finish(tester, prayer, tasbeeh);
+  });
+
+  testWidgets('tapping مفاتیح الجنان و صحائف opens the frosted-glass modal with all 7 books',
+      (tester) async {
+    phone(tester);
+    final (prayer, tasbeeh) = await controllersAt(tester, localTime(20, 15));
+    await tester.pumpWidget(host(prayer, tasbeeh, homeScreen(), dark: true));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('home-section-duas')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey<String>('dua-glass-modal')), findsOneWidget);
+    expect(find.text('مفاتیح الجنان'), findsOneWidget);
+    expect(find.text('صحیفہ سجادیہ'), findsOneWidget);
+    expect(find.text('صحیفہ علویہ'), findsOneWidget);
+    expect(find.text('صحیفہ فاطمیہ'), findsOneWidget);
+    expect(find.text('صحیفہ باقریہ'), findsOneWidget);
+    expect(find.text('صحیفہ رضویہ'), findsOneWidget);
+    expect(find.text('صحیفہ مہدیہ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await shoot(tester, 'dua-glass-modal');
+    await tester.tap(find.byKey(const ValueKey<String>('dua-glass-close')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey<String>('dua-glass-modal')), findsNothing);
     await finish(tester, prayer, tasbeeh);
   });
 
@@ -277,8 +310,8 @@ void main() {
       await tester.pumpWidget(host(prayer, tasbeeh, homeScreen()));
       await settle(tester);
       final search = tester.getRect(find.byKey(const ValueKey<String>('home-search')));
-      final fatawa = tester.getRect(find.byKey(const ValueKey<String>('home-section-fatawa')));
-      expect(search.bottom, closeTo(fatawa.bottom, 0.1));
+      final fifth = tester.getRect(find.byKey(const ValueKey<String>('home-section-encyclopedia')));
+      expect(search.bottom, closeTo(fifth.bottom, 0.1));
       expect(tester.getRect(find.byType(HomeDockBar)).top - search.bottom, lessThan(10));
       expect(tester.takeException(), isNull);
       await shoot(tester, 'home-${width.toInt()}');
@@ -886,8 +919,8 @@ void main() {
           ('اسلامی تقویم', 'محرم سے ذو الحجہ تک، اس سال کی تاریخوں کے ساتھ', Icons.calendar_month_rounded),
           ('Xplore Xtra', 'روزانہ مطالعہ، آنے والی سہولتیں اور روزمرہ کے چھوٹے tools',
               Icons.auto_awesome_rounded),
-          ('اثنا عشری انسائکلوپیڈیا', 'بارہ ائمہ، اہلِ بیت، عقائد، عبادات اور معتبر ماخذ',
-              Icons.menu_book_rounded),
+          ('دینی مسائل', 'احکام و فتاویٰ — مراجعِ تقلید کے سوال و جواب',
+              Icons.gavel_rounded),
         ])
           MoreFeature(
             title: title,
@@ -919,6 +952,8 @@ void main() {
       ));
       await settle(tester);
       expect(find.textContaining('Xplore'), findsWidgets);
+      expect(find.text('دینی مسائل'), findsOneWidget);
+      expect(find.text('احکام و فتاویٰ'), findsOneWidget);
       final lensKeys = <String>[
         'xplore-lens-tasbeeh',
         'xplore-lens-prayer',

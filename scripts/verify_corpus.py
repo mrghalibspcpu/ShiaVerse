@@ -159,6 +159,30 @@ def sahifa_alawiyya_checks(db: sqlite3.Connection) -> None:
     check("sahifa alawiyya: every supplication has an https source URL", unlinked == 0, f"{unlinked} unlinked")
 
 
+def structured_sahifa_checks(db: sqlite3.Connection, key: str, expected_duas: int) -> None:
+    duas = db.execute("SELECT COUNT(*) FROM duas").fetchone()[0]
+    sources = db.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+    check(f"{key}: {expected_duas} supplications", duas == expected_duas, f"{duas}")
+    check(f"{key}: has scholarly sources", sources >= 1, f"{sources}")
+    missing = db.execute(
+        "SELECT COUNT(*) FROM duas WHERE trim(COALESCE(arabic_text, '')) = '' "
+        "OR trim(COALESCE(urdu_translation, '')) = '' OR trim(COALESCE(urdu_title, '')) = ''"
+    ).fetchone()[0]
+    check(f"{key}: every supplication has title, Arabic, and Urdu", missing == 0, f"{missing} missing")
+    unlinked = db.execute(
+        "SELECT COUNT(*) FROM duas WHERE COALESCE(source_url, '') NOT LIKE 'https://%'"
+    ).fetchone()[0]
+    check(f"{key}: every supplication has an https source URL", unlinked == 0, f"{unlinked} unlinked")
+
+
+STRUCTURED_SAHIFA_COUNTS = {
+    "sahifa_fatimiyya": 72,
+    "sahifa_baqariyya": 52,
+    "sahifa_razaviyya": 128,
+    "sahifa_mahdiyya": 60,
+}
+
+
 def uyun_checks(db: sqlite3.Connection) -> None:
     hadiths = db.execute('SELECT COUNT(*) FROM "دعائیں"').fetchone()[0]
     groups = db.execute('SELECT COUNT(*) FROM "ماخذ_گروہ"').fetchone()[0]
@@ -199,6 +223,8 @@ def run_checks(collected: list[tuple[object, Path]], expected_count: int) -> Non
                 balagha_checks(connection)
             elif spec.key == "sahifa_alawiyya":  # type: ignore[attr-defined]
                 sahifa_alawiyya_checks(connection)
+            elif spec.key in STRUCTURED_SAHIFA_COUNTS:  # type: ignore[attr-defined]
+                structured_sahifa_checks(connection, spec.key, STRUCTURED_SAHIFA_COUNTS[spec.key])  # type: ignore[attr-defined]
         finally:
             connection.close()
 
@@ -218,8 +244,8 @@ def main() -> int:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     entries = {row["name"]: row for row in manifest.get("databases", [])}
     check(
-        "manifest lists 19 databases",
-        manifest.get("database_count") == 19 and len(entries) == 19,
+        "manifest lists 23 databases",
+        manifest.get("database_count") == 23 and len(entries) == 23,
         f"{len(entries)} entries",
     )
 

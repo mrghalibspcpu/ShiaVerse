@@ -364,6 +364,21 @@ def fatwa(name: str):
     return check_book
 
 
+def structured_sahifa(key: str, expected_duas: int):
+    def check_book(connection: sqlite3.Connection) -> None:
+        query = extract_query("COALESCE(d.occasion_or_purpose, '') AS commentary")
+        rows = connection.execute(f"SELECT * FROM ({query}) ORDER BY record_id").fetchall()
+        check(f"{key}: query returns all {expected_duas} duas", len(rows) == expected_duas, f"{len(rows)}")
+        ids = {row[0] for row in rows}
+        check(f"{key}: unique integer record_id values", len(ids) == expected_duas, f"{len(ids)}")
+        chapters = run(connection, "COALESCE(occasion_or_purpose, '') AS purpose")
+        check(f"{key}: chapter list loads every dua", len(chapters) == expected_duas, f"{len(chapters)}")
+        sources = connection.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+        check(f"{key}: scholarly sources present", sources >= 1, f"{sources}")
+
+    return check_book
+
+
 def encyclopedia(connection: sqlite3.Connection) -> None:
     """The encyclopaedia reads exactly like the other books."""
     groups = connection.execute(
@@ -408,12 +423,13 @@ def encyclopedia(connection: sqlite3.Connection) -> None:
     )
     imams = run(connection, "FROM imams AS i JOIN articles AS a ON a.id = i.article_id\n        ORDER BY i.imam_number")
     check("encyclopedia: twelve Imam biographies", len(imams) == 12, f"{len(imams)}")
-    topics = run(connection, "FROM topics AS t JOIN articles AS a ON a.id = t.article_id\n        ORDER BY t.id")
-    check("encyclopedia: curated topics resolve to articles", len(topics) >= 5, f"{len(topics)}")
-    # The small «ماخذ» chip must have a real page for every reference it shows.
-    # Since 1.20 the encyclopaedia also carries the Wikishia topic notes, and
-    # some of the pages those notes cite are only served over plain HTTP. Every
-    # reference must still be a real page, so an http(s) URL is what is pinned.
+    topics = run(connection, "LEFT JOIN topic_articles AS ta ON ta.topic_id = t.id")
+    check("encyclopedia: 29 curated topics resolve to articles", len(topics) == 29, f"{len(topics)}")
+    topic_articles = run(connection, "FROM topic_articles AS ta\n        JOIN articles AS a ON a.id = ta.article_id", (topics[0][0],))
+    check("encyclopedia: topic opens linked articles", len(topic_articles) >= 10, f"{len(topic_articles)}")
+    aliases = connection.execute("SELECT COUNT(*) FROM aliases WHERE LENGTH(TRIM(alias_search)) > 0").fetchone()[0]
+    check("encyclopedia: indexed aliases populated", aliases > 10000, f"{aliases}")
+    # Every reference must keep a real http(s) URL.
     blank_refs = connection.execute(
         "SELECT COUNT(*) FROM source_references "
         "WHERE source_url NOT LIKE 'https://%' AND source_url NOT LIKE 'http://%'"
@@ -460,6 +476,10 @@ def build_index(paths: dict[str, Path]) -> sqlite3.Connection:
         "nahjul_balagha": "WHERE x.Type BETWEEN 1 AND 3\n          ORDER BY record_id",
         "sahifa": "SELECT d.ID AS record_id, d.t_id * 10000",
         "sahifa_alawiyya": "'صحیفہ علویہ' AS chapter_title",
+        "sahifa_fatimiyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
+        "sahifa_baqariyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
+        "sahifa_razaviyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
+        "sahifa_mahdiyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
         "uyun": "CASE WHEN d.\"ماخذ_کا_عنوان\" LIKE 'جلد 2%' THEN 'جلد ۲'",
         "sistani": "SELECT q.rowid AS record_id, q.category_id AS section_id",
         "najafi": "SELECT q.rowid AS record_id, q.category_id AS section_id",
@@ -470,7 +490,17 @@ def build_index(paths: dict[str, Path]) -> sqlite3.Connection:
         query = extract_query(fragment)
         connection = sqlite3.connect(f"file:{paths[source_key]}?mode=ro", uri=True)
         try:
-            if source_key in {"sahifa", "sahifa_alawiyya", "uyun", "sistani", "najafi"}:
+            if source_key in {
+                "sahifa",
+                "sahifa_alawiyya",
+                "sahifa_fatimiyya",
+                "sahifa_baqariyya",
+                "sahifa_razaviyya",
+                "sahifa_mahdiyya",
+                "uyun",
+                "sistani",
+                "najafi",
+            }:
                 query = f"SELECT * FROM ({query}) ORDER BY record_id LIMIT ? OFFSET ?"
             cursor = connection.execute(query, (100000, 0))
             columns = [description[0] for description in cursor.description]
@@ -534,6 +564,10 @@ def run_checks(paths: dict[str, Path]) -> None:
         ("nahjul_balagha", balagha),
         ("sahifa", sahifa),
         ("sahifa_alawiyya", sahifa_alawiyya),
+        ("sahifa_fatimiyya", structured_sahifa("sahifa_fatimiyya", 72)),
+        ("sahifa_baqariyya", structured_sahifa("sahifa_baqariyya", 52)),
+        ("sahifa_razaviyya", structured_sahifa("sahifa_razaviyya", 128)),
+        ("sahifa_mahdiyya", structured_sahifa("sahifa_mahdiyya", 60)),
         ("uyun", uyun),
         ("sistani", fatwa("sistani")),
         ("najafi", fatwa("najafi")),

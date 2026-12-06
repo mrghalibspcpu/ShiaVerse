@@ -237,6 +237,12 @@ def write_manifest(records: list[dict]) -> None:
         "sahifa_alawiyya_duas": sum(
             r["records"].get("دعائیں", 0) for r in records if r["key"] == "sahifa_alawiyya"
         ),
+        "sahifa_collection_duas": sum(
+            r["records"].get("duas", 0) for r in records if r["source"] == "sahifa"
+        ),
+        "encyclopedia_articles": sum(
+            r["records"].get("articles", 0) for r in records if r["source"] == "encyclopedia"
+        ),
         "fatwa_answers": sum(r["records"].get("question_answers", 0) for r in records),
         "balagha_sections": sum(r["records"].get("balaghatoc", 0) for r in records),
     }

@@ -14,6 +14,7 @@ import 'screens/crescent_screen.dart';
 import 'screens/daily_study_screen.dart';
 import 'screens/data_screen.dart';
 import 'screens/explore_screen.dart';
+import 'screens/fatawa_screen.dart';
 import 'screens/islamic_calendar_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/new_books_screen.dart';
@@ -342,7 +343,7 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
   List<MoreFeature> _moreFeatures(BuildContext homeContext) => <MoreFeature>[
         MoreFeature(
           title: 'نئی کتابیں',
-          subtitle: 'شیعہ اردو ویکیپیڈیا — مضامین، ائمہ اور اصل ماخذ کے لنکس',
+          subtitle: 'اثنا عشری انسائکلوپیڈیا (ویکی شیعہ) — 4000 کے قریب مضامین',
           icon: Icons.library_add_rounded,
           color: const Color(0xFF4B3B78),
           onOpen: () => unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(
@@ -416,25 +417,16 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
           ))),
         ),
         MoreFeature(
-          title: 'اثنا عشری انسائکلوپیڈیا',
-          subtitle: 'بارہ ائمہ، اہلِ بیت، عقائد، عبادات اور معتبر ماخذ',
-          icon: Icons.menu_book_rounded,
-          color: const Color(0xFF547E9F),
-          onOpen: () {
-            final book = BookDefinition.byKey('athna_ashari_encyclopedia')!;
-            unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(
-              builder: (_) => _library.isInstalled(book)
-                  ? EncyclopediaBrowseScreen(
-                      library: _library,
-                      book: book,
-                      onOpenData: () => _homeShellKey.currentState?.openData(),
-                    )
-                  : NewBooksScreen(
-                      library: _library,
-                      onOpenData: () => _homeShellKey.currentState?.openData(),
-                    ),
-            )));
-          },
+          title: 'دینی مسائل',
+          subtitle: 'احکام و فتاویٰ — مراجعِ تقلید کے سوال و جواب',
+          icon: Icons.gavel_rounded,
+          color: const Color(0xFF7B4FD0),
+          onOpen: () => unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(
+            builder: (_) => FatawaCollectionScreen(
+              library: _library,
+              onOpenData: () => _homeShellKey.currentState?.openData(),
+            ),
+          ))),
         ),
       ];
 

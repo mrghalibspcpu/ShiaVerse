@@ -1,9 +1,9 @@
 name: shiaverse
 publish_to: "none"
-description: Offline Shia library — Quran, Mafatih al-Jinan, Sahifa Sajjadiyya & Alawiyya, Nahj al-Balagha, and 11 hadith books.
+description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
-# 1.30.2 release (10045) so this APK installs as an update without uninstalling.
-version: 1.32.2+10049
+# 1.32.2 release (10049) so this APK installs as an update without uninstalling.
+version: 1.33.0+10050
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

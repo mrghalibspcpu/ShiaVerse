@@ -112,11 +112,16 @@ void main() {
       final manifestFile = File('assets/database-manifest.json');
       expect(manifestFile.existsSync(), isTrue);
       final catalog = DataCatalog.parse(manifestFile.readAsStringSync());
-      // 1.31 ships Uyun Akhbar al-Rida and retires the Khamenei fatawa file,
-      // so the manifest grounds 19 of the 20 catalogue entries. Khamenei stays
-      // in `BookDefinition.all` only so old bookmarks keep resolving.
-      expect(catalog.packages, hasLength(19));
+      // 1.33 ships 23 published databases (including the four new Sahifas, the
+      // revised Uyun Akhbar al-Rida, and the 3,894-article WikiShia encyclopedia).
+      // Khamenei stays in `BookDefinition.all` only so old bookmarks keep resolving.
+      expect(catalog.packages, hasLength(23));
       expect(catalog.byKey('uyun'), isNotNull);
+      expect(catalog.byKey('sahifa_fatimiyya'), isNotNull);
+      expect(catalog.byKey('sahifa_baqariyya'), isNotNull);
+      expect(catalog.byKey('sahifa_razaviyya'), isNotNull);
+      expect(catalog.byKey('sahifa_mahdiyya'), isNotNull);
+      expect(catalog.byKey('athna_ashari_encyclopedia')?.fileName, 'athna_ashri_encyclopedia.db');
       expect(catalog.byKey('khamenei'), isNull);
       final bookKeys = BookDefinition.all.map((book) => book.key).toSet();
       for (final pkg in catalog.packages) {

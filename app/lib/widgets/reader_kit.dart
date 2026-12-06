@@ -628,7 +628,7 @@ class _PassageCardState extends State<PassageCard> {
                 _ExpandableNote(
                   query: widget.searchQuery,
                   focusMatch: widget.focusMatch && _matches('${passage.arabic} ${passage.urdu}').isEmpty,
-                  label: 'تفسیری حاشیہ',
+                  label: widget.book.source == CorpusSource.sahifa ? 'مناسبت و فضیلت' : 'تفسیری حاشیہ',
                   body: passage.commentary,
                   expanded: _showCommentary,
                   onToggle: () => setState(() => _showCommentary = !_showCommentary),
@@ -641,7 +641,7 @@ class _PassageCardState extends State<PassageCard> {
                 _ExpandableNote(
                   query: widget.searchQuery,
                   focusMatch: widget.focusMatch && _matches('${passage.arabic} ${passage.urdu} ${passage.commentary}').isEmpty,
-                  label: 'حاشیہ',
+                  label: widget.book.source == CorpusSource.sahifa ? 'طریقہ و آدابِ تلاوت' : 'حاشیہ',
                   body: passage.footnote,
                   expanded: _showFootnote,
                   onToggle: () => setState(() => _showFootnote = !_showFootnote),

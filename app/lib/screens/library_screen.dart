@@ -8,7 +8,7 @@ import '../app_theme.dart';
 import '../library_repository.dart';
 import '../models.dart';
 import '../reader_navigation.dart';
-import '../text_utils.dart' show arabicNumerals;
+import '../text_utils.dart' show arabicNumerals, normalizeArabicUrdu;
 import '../widgets/home_dashboard.dart';
 import '../widgets/reader_display.dart';
 import '../widgets/reader_kit.dart';
@@ -359,6 +359,9 @@ class ChapterListScreen extends StatefulWidget {
 class _ChapterListScreenState extends State<ChapterListScreen> {
   Future<List<Map<String, Object?>>>? _chapters;
   int? _focusChapterId;
+  final TextEditingController _filter = TextEditingController();
+  String _needle = '';
+  String? _selectedChapter;
 
   @override
   void initState() {
@@ -366,6 +369,12 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
     _chapters = widget.library.getChapters(widget.book);
     _focusChapterId = widget.focusChapterId;
     if (_focusChapterId == null) unawaited(_focusLastRead());
+  }
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
   }
 
   /// Opening the book itself should also show where the reader left off, not
@@ -385,12 +394,87 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
     setState(() {});
   }
 
+  Future<void> _showSourcesSheet() async {
+    final sources = await widget.library.getSahifaSources(widget.book);
+    if (!mounted || sources.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.55,
+          maxChildSize: 0.85,
+          builder: (_, scrollController) => ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            children: <Widget>[
+              JustifiedText(
+                '${widget.book.titleUrdu} — مصادر و مآخذ',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              for (final src in sources)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  elevation: 0,
+                  child: ListTile(
+                    title: JustifiedText(
+                      src.name,
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: src.notes.isEmpty
+                        ? null
+                        : JustifiedText(
+                            src.notes,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                    trailing: src.url.startsWith('http')
+                        ? IconButton(
+                            tooltip: 'اصل صفحہ کھولیں',
+                            onPressed: () => unawaited(_openVerifiedSource(sheetContext, src.url)),
+                            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                          )
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
     final library = widget.library;
+    final hasStructuredChapters = const <String>{
+      'sahifa_fatimiyya',
+      'sahifa_baqariyya',
+      'sahifa_razaviyya',
+      'sahifa_mahdiyya',
+    }.contains(book.key);
+    final accent = bookAccent(book);
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      appBar: AppBar(title: JustifiedText(book.titleUrdu)),
+      appBar: AppBar(
+        title: JustifiedText(book.titleUrdu),
+        actions: <Widget>[
+          if (hasStructuredChapters)
+            TextButton.icon(
+              onPressed: () => unawaited(_showSourcesSheet()),
+              icon: const Icon(Icons.menu_book_outlined, size: 17),
+              label: const Text('مصادر', style: TextStyle(fontFamily: kUrduFont, fontSize: 14)),
+            ),
+        ],
+      ),
       body: FutureBuilder<List<Map<String, Object?>>>(
         future: _chapters,
         builder: (context, snapshot) {
@@ -398,61 +482,291 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) return ErrorPanel(error: snapshot.error.toString());
-          final chapters = snapshot.data ?? [];
-          final focus = _focusChapterId;
-          final focusIndex = focus == null
-              ? -1
-              : chapters.indexWhere((row) => (_toInt(row['cid']) ?? 0) == focus);
-          // Slot 0 is the "جاری رکھیں" row, so the chapter's list index is one
-          // past its place in [chapters].
-          final initial = focusIndex < 0 ? 0 : focusIndex + 1;
-          return ScrollablePositionedList.separated(
-            padding: const EdgeInsets.all(16),
-            initialScrollIndex: initial,
-            itemCount: chapters.length + 1,
-            separatorBuilder: (_, index) => index == 0 ? const SizedBox(height: 12) : const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return ResumeCard(library: library, book: book, onOpened: _refresh);
-              }
-              final row = chapters[index - 1];
-              final cid = _toInt(row['cid']) ?? 0;
-              final title = (row['title'] ?? '').toString();
-              final highlighted = focus != null && cid == focus;
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: highlighted ? Border.all(color: kGold, width: 1.8) : null,
-                ),
-                child: ChapterWallpaperCard(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: highlighted
-                          ? kGold
-                          : Theme.of(context).colorScheme.primaryContainer,
-                      child: Text('$index'),
+          final allChapters = snapshot.data ?? [];
+          if (!hasStructuredChapters) {
+            final focus = _focusChapterId;
+            final focusIndex = focus == null
+                ? -1
+                : allChapters.indexWhere((row) => (_toInt(row['cid']) ?? 0) == focus);
+            // Slot 0 is the "جاری رکھیں" row, so the chapter's list index is one
+            // past its place in [allChapters].
+            final initial = focusIndex < 0 ? 0 : focusIndex + 1;
+            return ScrollablePositionedList.separated(
+              padding: const EdgeInsets.all(16),
+              initialScrollIndex: initial,
+              itemCount: allChapters.length + 1,
+              separatorBuilder: (_, index) =>
+                  index == 0 ? const SizedBox(height: 12) : const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return ResumeCard(library: library, book: book, onOpened: _refresh);
+                }
+                final row = allChapters[index - 1];
+                final cid = _toInt(row['cid']) ?? 0;
+                final title = (row['title'] ?? '').toString();
+                final highlighted = focus != null && cid == focus;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: highlighted ? Border.all(color: kGold, width: 1.8) : null,
+                  ),
+                  child: ChapterWallpaperCard(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: highlighted
+                            ? kGold
+                            : Theme.of(context).colorScheme.primaryContainer,
+                        child: Text('$index'),
+                      ),
+                      title: JustifiedText(
+                        title,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => book.source == CorpusSource.sahifa
+                            ? ReaderScreen(
+                                library: library,
+                                book: book,
+                                sectionId: cid,
+                                sectionTitle: title,
+                              )
+                            : SectionListScreen(
+                                library: library,
+                                book: book,
+                                chapterId: cid,
+                                chapterTitle: title,
+                              ),
+                      )),
                     ),
-                    title: JustifiedText(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                    trailing: const Icon(Icons.chevron_left),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => book.source == CorpusSource.sahifa
-                          ? ReaderScreen(
-                              library: library,
-                              book: book,
-                              sectionId: cid,
-                              sectionTitle: title,
-                            )
-                          : SectionListScreen(
-                              library: library,
-                              book: book,
-                              chapterId: cid,
-                              chapterTitle: title,
+                  ),
+                );
+              },
+            );
+          }
+
+          // Structured Sahifa layout (فاطمیہ، باقریہ، رضویہ، مہدیہ):
+          // searchable, chapter-filterable, with chapter banners and purpose notes.
+          final groups = <String>[];
+          for (final row in allChapters) {
+            final g = (row['chapter_title'] ?? '').toString().trim();
+            if (g.isNotEmpty && !groups.contains(g)) groups.add(g);
+          }
+          final normNeedle = normalizeArabicUrdu(_needle);
+          final chapters = allChapters.where((row) {
+            final group = (row['chapter_title'] ?? '').toString().trim();
+            if (_selectedChapter != null && group != _selectedChapter) return false;
+            if (normNeedle.isEmpty) return true;
+            final pool = normalizeArabicUrdu(
+              '${row['title'] ?? ''} $group ${row['category'] ?? ''} '
+              '${row['purpose'] ?? ''} ${row['locator'] ?? ''}',
+            );
+            return pool.contains(normNeedle);
+          }).toList();
+          final focus = _focusChapterId;
+
+          return Directionality(
+            textDirection: TextDirection.rtl,
+            child: Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  child: TextField(
+                    controller: _filter,
+                    textDirection: TextDirection.rtl,
+                    onChanged: (v) => setState(() => _needle = v.trim()),
+                    decoration: InputDecoration(
+                      hintText:
+                          '${arabicNumerals(allChapters.length)} دعاؤں میں عنوان یا موضوع تلاش کریں…',
+                      hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
+                      prefixIcon: Icon(Icons.search_rounded, size: 20, color: accent),
+                      suffixIcon: _needle.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _filter.clear();
+                                setState(() => _needle = '');
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
                             ),
-                    )),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
                   ),
                 ),
-              );
-            },
+                if (groups.length > 1)
+                  SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: groups.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (_, idx) {
+                        final label = idx == 0 ? 'تمام ابواب' : groups[idx - 1];
+                        final selected =
+                            idx == 0 ? _selectedChapter == null : _selectedChapter == label;
+                        return ChoiceChip(
+                          label: Text(
+                            label,
+                            style: const TextStyle(fontFamily: kUrduFont, fontSize: 12.5),
+                          ),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _selectedChapter = idx == 0 ? null : label;
+                          }),
+                          visualDensity: VisualDensity.compact,
+                        );
+                      },
+                    ),
+                  ),
+                Expanded(
+                  child: chapters.isEmpty
+                      ? const CollectionMessage('اس تلاش سے کوئی دعا نہیں ملی۔')
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                          itemCount: chapters.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: ResumeCard(
+                                  library: library,
+                                  book: book,
+                                  onOpened: _refresh,
+                                ),
+                              );
+                            }
+                            final row = chapters[index - 1];
+                            final prevGroup = index > 1
+                                ? (chapters[index - 2]['chapter_title'] ?? '').toString().trim()
+                                : '';
+                            final group = (row['chapter_title'] ?? '').toString().trim();
+                            final showGroupHeader =
+                                _selectedChapter == null && group.isNotEmpty && group != prevGroup;
+                            final cid = _toInt(row['cid']) ?? 0;
+                            final title = (row['title'] ?? '').toString();
+                            final locator = (row['locator'] ?? 'دعا $index').toString();
+                            final purpose = (row['purpose'] ?? '').toString().trim();
+                            final category = (row['category'] ?? '').toString().trim();
+                            final note = purpose.isNotEmpty ? purpose : category;
+                            final highlighted = focus != null && cid == focus;
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                if (showGroupHeader)
+                                  Padding(
+                                    padding: EdgeInsets.only(top: index == 1 ? 2 : 14, bottom: 8),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: dark ? 0.22 : 0.11),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: accent.withValues(alpha: dark ? 0.45 : 0.25),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        group,
+                                        style: TextStyle(
+                                          fontFamily: kUrduFont,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: dark
+                                              ? Color.lerp(accent, Colors.white, 0.55)
+                                              : accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: highlighted
+                                          ? Border.all(color: kGold, width: 1.8)
+                                          : null,
+                                    ),
+                                    child: ChapterWallpaperCard(
+                                      child: ListTile(
+                                        contentPadding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
+                                        ),
+                                        leading: Container(
+                                          constraints: const BoxConstraints(minWidth: 46),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: highlighted
+                                                ? kGold.withValues(alpha: 0.28)
+                                                : accent.withValues(alpha: dark ? 0.24 : 0.13),
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            locator,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontFamily: kUrduFont,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: dark ? Colors.white : accent,
+                                            ),
+                                          ),
+                                        ),
+                                        title: JustifiedText(
+                                          title,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        subtitle: note.isEmpty
+                                            ? null
+                                            : Padding(
+                                                padding: const EdgeInsets.only(top: 2),
+                                                child: Text(
+                                                  note,
+                                                  maxLines: 2,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontFamily: kUrduFont,
+                                                    fontSize: 12.5,
+                                                    height: 1.35,
+                                                    color: scheme.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ),
+                                        trailing: const Icon(Icons.chevron_left),
+                                        onTap: () => unawaited(
+                                          Navigator.of(context)
+                                              .push(MaterialPageRoute<void>(
+                                                builder: (_) => ReaderScreen(
+                                                  library: library,
+                                                  book: book,
+                                                  sectionId: cid,
+                                                  sectionTitle: title,
+                                                ),
+                                              ))
+                                              .then((_) => _refresh()),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -460,7 +774,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
   }
 }
 
-class SectionListScreen extends StatelessWidget {
+class SectionListScreen extends StatefulWidget {
   const SectionListScreen({
     super.key,
     required this.library,
@@ -480,84 +794,179 @@ class SectionListScreen extends StatelessWidget {
   final int? focusSectionId;
 
   @override
+  State<SectionListScreen> createState() => _SectionListScreenState();
+}
+
+class _SectionListScreenState extends State<SectionListScreen> {
+  late final Future<List<Map<String, Object?>>> _sections =
+      widget.library.getSections(widget.book, widget.chapterId);
+  final TextEditingController _filter = TextEditingController();
+  String _needle = '';
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isEncyclopedia = widget.book.source == CorpusSource.encyclopedia;
     return Scaffold(
-      appBar: AppBar(title: JustifiedText(chapterTitle, maxLines: 1)),
+      appBar: AppBar(title: JustifiedText(widget.chapterTitle, maxLines: 1)),
       body: FutureBuilder<List<Map<String, Object?>>>(
-        future: library.getSections(book, chapterId),
+        future: _sections,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) return ErrorPanel(error: snapshot.error.toString());
-          final sections = snapshot.data ?? [];
-          if (sections.isEmpty) return const CollectionMessage('اس باب میں کوئی فصل موجود نہیں۔');
-          final focus = focusSectionId;
-          final focusIndex = focus == null
+          final allSections = snapshot.data ?? [];
+          if (allSections.isEmpty) {
+            return const CollectionMessage('اس باب میں کوئی فصل موجود نہیں۔');
+          }
+          final normNeedle = normalizeArabicUrdu(_needle);
+          final sections = (!isEncyclopedia || normNeedle.isEmpty)
+              ? allSections
+              : allSections.where((row) {
+                  final pool = normalizeArabicUrdu(
+                    '${row['title'] ?? ''} ${row['excerpt'] ?? ''}',
+                  );
+                  return pool.contains(normNeedle);
+                }).toList();
+          final focus = widget.focusSectionId;
+          final focusIndex = (focus == null || normNeedle.isNotEmpty)
               ? 0
               : sections.indexWhere((row) => _toInt(row['Secid']) == focus);
-          return ScrollablePositionedList.separated(
-            padding: const EdgeInsets.all(16),
-            initialScrollIndex: focusIndex < 0 ? 0 : focusIndex,
-            itemCount: sections.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final row = sections[index];
-              final secid = _toInt(row['Secid']);
-              final title = (row['title'] ?? '').toString();
-              final isEncyclopedia = book.source == CorpusSource.encyclopedia;
-              final sourceUrl = (row['source_url'] ?? '').toString();
-              final length = _toInt(row['count']) ?? 0;
-              final highlighted = focus != null && secid == focus;
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: highlighted ? Border.all(color: kGold, width: 1.8) : null,
-                ),
-                child: ChapterWallpaperCard(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  leading: const Icon(Icons.article_outlined),
-                  title: JustifiedText(title, style: const TextStyle(fontSize: 16)),
-                  subtitle: JustifiedText(
-                    isEncyclopedia
-                        ? _articleSubtitle(length, partCount: _toInt(row['part_count']) ?? 0)
-                        : 'فصل ${index + 1}',
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+
+          Widget buildList() {
+            if (sections.isEmpty) {
+              return const CollectionMessage('اس تلاش سے کوئی مضمون نہیں ملا۔');
+            }
+            return ScrollablePositionedList.separated(
+              key: isEncyclopedia ? ValueKey<String>('enc-sec-$normNeedle') : null,
+              padding: const EdgeInsets.all(16),
+              initialScrollIndex: focusIndex < 0 ? 0 : focusIndex,
+              itemCount: sections.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final row = sections[index];
+                final secid = _toInt(row['Secid']);
+                final title = (row['title'] ?? '').toString();
+                final sourceUrl = (row['source_url'] ?? '').toString();
+                final excerpt = (row['excerpt'] ?? '').toString().trim();
+                final length = _toInt(row['count']) ?? 0;
+                final highlighted = focus != null && secid == focus;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: highlighted ? Border.all(color: kGold, width: 1.8) : null,
                   ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      // An encyclopaedia article always keeps its own page one
-                      // tap away, right here in the list: the reader can check
-                      // the wording without opening the متن first.
-                      if (isEncyclopedia && sourceUrl.startsWith('http'))
-                        IconButton(
-                          tooltip: 'اصل صفحہ کھولیں',
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(width: 34, height: 38),
-                          padding: EdgeInsets.zero,
-                          onPressed: () => _openVerifiedSource(context, sourceUrl),
-                          icon: Icon(Icons.open_in_new_rounded,
-                              size: 18, color: Theme.of(context).colorScheme.primary),
+                  child: ChapterWallpaperCard(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      leading: const Icon(Icons.article_outlined),
+                      title: JustifiedText(
+                        title,
+                        style: TextStyle(
+                          fontSize: isEncyclopedia ? 17 : 16,
+                          fontWeight: isEncyclopedia ? FontWeight.w700 : FontWeight.w500,
                         ),
-                      const Icon(Icons.chevron_left),
-                    ],
-                  ),
-                  onTap: secid == null
-                      ? null
-                      : () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => ReaderScreen(
-                              library: library,
-                              book: book,
-                              sectionId: secid,
-                              sectionTitle: title,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          if (isEncyclopedia && excerpt.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2, bottom: 3),
+                              child: Text(
+                                excerpt,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                  fontFamily: kUrduFont,
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ),
-                          )),
+                          JustifiedText(
+                            isEncyclopedia
+                                ? _articleSubtitle(length, partCount: _toInt(row['part_count']) ?? 0)
+                                : 'فصل ${index + 1}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (isEncyclopedia && sourceUrl.startsWith('http'))
+                            IconButton(
+                              tooltip: 'اصل صفحہ کھولیں',
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints.tightFor(width: 34, height: 38),
+                              padding: EdgeInsets.zero,
+                              onPressed: () => _openVerifiedSource(context, sourceUrl),
+                              icon: Icon(
+                                Icons.open_in_new_rounded,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          const Icon(Icons.chevron_left),
+                        ],
+                      ),
+                      onTap: secid == null
+                          ? null
+                          : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                                builder: (_) => ReaderScreen(
+                                  library: widget.library,
+                                  book: widget.book,
+                                  sectionId: secid,
+                                  sectionTitle: title,
+                                ),
+                              )),
+                    ),
+                  ),
+                );
+              },
+            );
+          }
+
+          if (!isEncyclopedia) return buildList();
+          return Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: TextField(
+                  controller: _filter,
+                  textDirection: TextDirection.rtl,
+                  onChanged: (v) => setState(() => _needle = v.trim()),
+                  decoration: InputDecoration(
+                    hintText: '${arabicNumerals(allSections.length)} مضامین میں تلاش کریں…',
+                    hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _needle.isEmpty
+                        ? null
+                        : IconButton(
+                            onPressed: () {
+                              _filter.clear();
+                              setState(() => _needle = '');
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
                 ),
               ),
-              );
-            },
+              Expanded(child: buildList()),
+            ],
           );
         },
       ),
@@ -630,13 +1039,14 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
   Future<void> _loadNavSections() async {
     try {
       final ordered = <(int, String)>[];
+      final seen = <int>{};
       final chapters = await widget.library.getChapters(widget.book);
       for (final chapter in chapters) {
         final cid = _toInt(chapter['cid']) ?? _toInt(chapter['ID']) ?? 0;
         final sections = await widget.library.getSections(widget.book, cid);
         for (final section in sections) {
           final secId = _toInt(section['Secid']) ?? _toInt(section['ID']);
-          if (secId != null && !ordered.any((s) => s.$1 == secId)) {
+          if (secId != null && seen.add(secId)) {
             ordered.add((secId, (section['title'] ?? '').toString()));
           }
         }
@@ -915,7 +1325,7 @@ class EncyclopediaLicenseNote extends StatelessWidget {
             const EncyclopediaLicence(
               license: 'CC BY-SA 4.0',
               licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-              attribution: 'Urdu Wikipedia contributors',
+              attribution: 'Urdu WikiShia contributors',
             );
         return Container(
           key: const ValueKey<String>('encyclopedia-license'),

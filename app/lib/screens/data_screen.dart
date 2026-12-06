@@ -217,6 +217,20 @@ class _DataScreenState extends State<DataScreen> {
                   ),
                 ],
                 const SizedBox(height: 18),
+                if (installedBytes > 0 && missingBytes > 0) ...[
+                  const _GroupHeader('نئی اور باقی کتب (فوری ڈاؤن لوڈ)'),
+                  const SizedBox(height: 8),
+                  for (final package in catalog.packages
+                      .where((item) => !_installed.contains(item.key)))
+                    _PackageTile(
+                      package: package,
+                      installed: false,
+                      progress: _progress[package.key],
+                      busy: _working,
+                      onDownload: () => _installOne(package),
+                    ),
+                  const SizedBox(height: 12),
+                ],
                 for (final source in CorpusSource.values) ...[
                   _GroupHeader(source.label),
                   const SizedBox(height: 8),
@@ -357,10 +371,25 @@ class _PackageTile extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: JustifiedText(
-                    package.titleUrdu,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                    maxLines: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      JustifiedText(
+                        package.titleUrdu,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                      ),
+                      if (package.key == 'athna_ashari_encyclopedia' && !installed)
+                        Text(
+                          'نیا ویکی شیعہ ایڈیشن (3,894 مضامین) • ڈاؤن لوڈ: ~18 MB',
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: kUrduFont,
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 Text(
