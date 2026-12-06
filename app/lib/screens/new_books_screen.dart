@@ -668,7 +668,10 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
                           ],
                         ],
                         const SizedBox(height: 22),
-                        EncyclopediaLicenseNote(library: widget.library),
+                        EncyclopediaLicenseNote(
+                          library: widget.library,
+                          book: widget.book,
+                        ),
                       ],
                     ],
                   );

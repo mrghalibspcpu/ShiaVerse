@@ -1302,12 +1302,12 @@ class EncyclopediaLicenseNote extends StatelessWidget {
     super.key,
     required this.library,
     required this.book,
-    required this.articleId,
+    this.articleId,
   });
 
   final LibraryRepository library;
   final BookDefinition book;
-  final int articleId;
+  final int? articleId;
 
   Future<void> _open(String url) async {
     final uri = Uri.tryParse(url);
