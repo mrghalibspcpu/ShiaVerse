@@ -370,12 +370,12 @@ void main() {
     // square on the right and the last is the one on the left.
     final firstIcon = tester.getRect(find.byKey(const ValueKey<String>('dock-icon-settings')));
     final lastIcon = tester.getRect(find.byKey(const ValueKey<String>('dock-icon-xplore')));
-    expect(firstIcon.right, closeTo(fatawa.right, 0.1));
+    expect(firstIcon.right, closeTo(fifth.right, 0.1));
     expect(lastIcon.left, closeTo(search.left, 0.1));
     // Qibla is the middle of the five, and it wears the Kaaba itself.
     expect(HomeDockItem.values[HomeDockItem.values.length ~/ 2], HomeDockItem.qibla);
     final qiblaIcon = tester.getRect(find.byKey(const ValueKey<String>('dock-icon-qibla')));
-    expect(qiblaIcon.center.dx, closeTo((search.left + fatawa.right) / 2, 1.0));
+    expect(qiblaIcon.center.dx, closeTo((search.left + fifth.right) / 2, 1.0));
     expect(
       tester
           .widget<Image>(find.descendant(
