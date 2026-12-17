@@ -3,7 +3,7 @@ publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
 # 1.32.2 release (10049) so this APK installs as an update without uninstalling.
-version: 1.33.2+10052
+version: 1.33.3+10053
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -98,6 +98,9 @@ flutter:
     - family: JameelNooriNastaleeq
       fonts:
         - asset: assets/fonts/JameelNooriNastaleeq.ttf
+    - family: AlQalamQuranMajeedWeb
+      fonts:
+        - asset: assets/fonts/AlQalamQuranMajeedWeb.ttf
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-Regular.ttf

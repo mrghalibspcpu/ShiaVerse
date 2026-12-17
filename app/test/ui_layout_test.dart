@@ -323,6 +323,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('مضمون ۲۰'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('encyclopedia-scrollbar')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('encyclopedia-start')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('مضمون ۱'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('encyclopedia-end')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('مضمون ۳۰'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await finish(tester, prayer, tasbeeh);
   });

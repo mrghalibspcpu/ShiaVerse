@@ -8,7 +8,7 @@ const Color kForestDark = Color(0xFF0E3B34);
 const Color kGold = Color(0xFFC59A50);
 const Color kInk = Color(0xFF1D2925);
 const String kUrduFont = 'JameelNooriNastaleeq';
-const String kArabicFont = 'Amiri';
+const String kArabicFont = 'AlQalamQuranMajeedWeb';
 
 /// English digits on the prayer card, the Qibla compass and the tasbeeh: the
 /// Nastaliq face draws Latin numerals small, so numbers use the system sans.

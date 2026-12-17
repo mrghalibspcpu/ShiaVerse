@@ -935,6 +935,7 @@ class ReaderPrevNextBar extends StatelessWidget {
     this.label = '',
     this.previousLabel = 'پچھلا',
     this.nextLabel = 'اگلا',
+    this.showNext = true,
   });
 
   final bool hasPrevious;
@@ -944,6 +945,7 @@ class ReaderPrevNextBar extends StatelessWidget {
   final String label;
   final String previousLabel;
   final String nextLabel;
+  final bool showNext;
 
   @override
   Widget build(BuildContext context) {
@@ -965,8 +967,8 @@ class ReaderPrevNextBar extends StatelessWidget {
                   label: Text(previousLabel),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
+              if (showNext) const SizedBox(width: 10),
+              if (showNext) Expanded(
                 child: FilledButton.icon(
                   onPressed: hasNext ? onNext : null,
                   icon: const Icon(Icons.arrow_back_rounded),

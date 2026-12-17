@@ -385,6 +385,10 @@ def fatimiyya(connection: sqlite3.Connection) -> None:
     check("sahifa fatimiyya: 65 reader entries", len(rows) == 65 and len({r[0] for r in rows}) == 65)
     chapters = run(connection, "COALESCE(d.context_ur, '') AS purpose")
     check("sahifa fatimiyya: chapter list", len(chapters) == 65)
+    ids = [row[0] for row in chapters]
+    check("sahifa fatimiyya: prayer and weekday order",
+          [i for i in ids if i in (6, 7, 8, 9)] == [9, 6, 8, 7]
+          and [i for i in ids if 11 <= i <= 17] == [13, 14, 12, 16, 17, 15, 11])
     segments = run(connection, "s.translation_ur AS urdu", (rows[0][0],))
     check("sahifa fatimiyya: aligned segments", len(segments) > 0)
 
@@ -394,7 +398,7 @@ def encyclopedia(connection: sqlite3.Connection) -> None:
     groups = connection.execute(
         "SELECT title_ur, sort_order, article_count FROM groups ORDER BY sort_order"
     ).fetchall()
-    check("encyclopedia: 22 chapters", len(groups) == 22, f"{len(groups)}")
+    check("encyclopedia: 45 chapters", len(groups) == 45, f"{len(groups)}")
     check(
         "encyclopedia: every chapter has articles",
         all((row[2] or 0) > 0 for row in groups),

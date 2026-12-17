@@ -54,7 +54,7 @@ const Set<String> _structuredSahifaKeys = <String>{
 /// next startup before any reader opens it.
 const Map<String, String> _bundledDatabaseUpdates = <String, String>{
   'quran.db': 'add5578f676844c558efc12da40c920120d913ffff2a8af9310a5ef415aa8e3c',
-  'athna_ashri_encyclopedia.db': '685481f81c725083fc5ffc5e38a17bec196a3ab652d3d0ed12f8ad514bd6c136',
+  'athna_ashri_encyclopedia.db': '20c27378731fed23d8e2e4b91f1dee65087992ea0f945aa6bdc987b4bfb4e121',
   'mafatihdb-v4.db': 'cc01c16db7652df6b00997c1ab7eebba354733c75334a2fc8d795702afc4c182',
   'Sahifa_Sajjadiyya_full_runtime.sqlite3':
       'ad65542a5d430be203500464355d67148b774632cd12b8918808998724fc4f05',
@@ -1280,7 +1280,16 @@ class LibraryRepository {
                COALESCE(d.context_ur, '') AS purpose,
                'دعا ' || d.sort_order AS locator
         FROM duas d JOIN chapters c ON c.id = d.chapter_id
-        ORDER BY c.sort_order, d.sort_order
+        -- The source numbers are identifiers, not chronological sequence.
+        -- Only these two time-based chapters have an unambiguous natural order;
+        -- retain the source sequence elsewhere, including alternate narrations.
+        ORDER BY c.sort_order,
+          CASE d.id
+            WHEN 9 THEN 1 WHEN 6 THEN 2 WHEN 8 THEN 3 WHEN 7 THEN 4
+            WHEN 13 THEN 1 WHEN 14 THEN 2 WHEN 12 THEN 3 WHEN 16 THEN 4
+            WHEN 17 THEN 5 WHEN 15 THEN 6 WHEN 11 THEN 7
+            ELSE d.sort_order
+          END, d.id
       ''');
     }
     if (_structuredSahifaKeys.contains(book.key)) {

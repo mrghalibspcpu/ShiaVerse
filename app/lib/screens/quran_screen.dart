@@ -859,6 +859,7 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
           onNext: () => _goToVerse(_visibleVerseIndex + 1),
           previousLabel: 'پچھلی آیت',
           nextLabel: 'اگلی آیت',
+          showNext: !_mushafMode,
           label: 'آیت ${_visibleVerseIndex + 1} از ${_verses.length} — اسی سورة کے اندر',
         ),
         if (widget.onNextSection != null || widget.onPreviousSection != null) ...[

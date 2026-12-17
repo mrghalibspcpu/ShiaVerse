@@ -182,6 +182,13 @@ class PrayerNotifications {
           // Android versions/devices without the exact-alarm settings panel
           // still receive the inexact scheduled prayer reminders.
         }
+        // Android 14+ lets the user approve alarm-style full-screen alerts.
+        // If denied, the normal high-priority notification still works.
+        try {
+          await android.requestFullScreenIntentPermission();
+        } catch (_) {
+          // Unsupported on some Android versions or devices.
+        }
         return true;
       }
 
@@ -261,6 +268,7 @@ class PrayerNotifications {
           importance: Importance.max,
           priority: Priority.high,
           category: AndroidNotificationCategory.alarm,
+          fullScreenIntent: soundEnabled,
           playSound: soundEnabled,
           sound: soundEnabled
               ? RawResourceAndroidNotificationSound(soundMode.rawResource)
