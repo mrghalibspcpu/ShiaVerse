@@ -801,7 +801,31 @@ class _SectionListScreenState extends State<SectionListScreen> {
   late final Future<List<Map<String, Object?>>> _sections =
       widget.library.getSections(widget.book, widget.chapterId);
   final TextEditingController _filter = TextEditingController();
+  final ItemScrollController _sectionScroll = ItemScrollController();
   String _needle = '';
+
+  int? _sectionNumber(String value) {
+    final normalized = value.trim().runes.map((rune) {
+      if (rune >= 0x0660 && rune <= 0x0669) return String.fromCharCode(48 + rune - 0x0660);
+      if (rune >= 0x06f0 && rune <= 0x06f9) return String.fromCharCode(48 + rune - 0x06f0);
+      return String.fromCharCode(rune);
+    }).join();
+    return int.tryParse(normalized);
+  }
+
+  void _jumpToSection(int count) {
+    final number = _sectionNumber(_filter.text);
+    if (number == null || number < 1 || number > count) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('۱ سے ${arabicNumerals(count)} تک نمبر لکھیں')),
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    if (_sectionScroll.isAttached) {
+      _sectionScroll.scrollTo(index: number - 1, duration: const Duration(milliseconds: 300));
+    }
+  }
 
   @override
   void dispose() {
@@ -826,7 +850,8 @@ class _SectionListScreenState extends State<SectionListScreen> {
             return const CollectionMessage('اس باب میں کوئی فصل موجود نہیں۔');
           }
           final normNeedle = normalizeArabicUrdu(_needle);
-          final sections = (!isEncyclopedia || normNeedle.isEmpty)
+          final numericNeedle = _sectionNumber(_needle);
+          final sections = (!isEncyclopedia || normNeedle.isEmpty || numericNeedle != null)
               ? allSections
               : allSections.where((row) {
                   final pool = normalizeArabicUrdu(
@@ -846,6 +871,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
             return ScrollablePositionedList.separated(
               key: isEncyclopedia ? ValueKey<String>('enc-sec-$normNeedle') : null,
               padding: const EdgeInsets.all(16),
+              itemScrollController: _sectionScroll,
               initialScrollIndex: focusIndex < 0 ? 0 : focusIndex,
               itemCount: sections.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -865,7 +891,9 @@ class _SectionListScreenState extends State<SectionListScreen> {
                   child: ChapterWallpaperCard(
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      leading: const Icon(Icons.article_outlined),
+                      leading: isEncyclopedia
+                          ? CircleAvatar(child: Text(arabicNumerals(allSections.indexOf(row) + 1)))
+                          : const Icon(Icons.article_outlined),
                       title: JustifiedText(
                         title,
                         style: TextStyle(
@@ -948,13 +976,20 @@ class _SectionListScreenState extends State<SectionListScreen> {
                   controller: _filter,
                   textDirection: TextDirection.rtl,
                   onChanged: (v) => setState(() => _needle = v.trim()),
+                  onSubmitted: (_) {
+                    if (_sectionNumber(_filter.text) != null) _jumpToSection(allSections.length);
+                  },
                   decoration: InputDecoration(
-                    hintText: '${arabicNumerals(allSections.length)} مضامین میں تلاش کریں…',
+                    hintText: 'عنوان تلاش کریں یا نمبر لکھ کر جائیں…',
                     hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    suffixIcon: _needle.isEmpty
-                        ? null
-                        : IconButton(
+                    suffixIcon: numericNeedle != null
+                        ? IconButton(
+                            tooltip: 'نمبر پر جائیں',
+                            onPressed: () => _jumpToSection(allSections.length),
+                            icon: const Icon(Icons.subdirectory_arrow_left_rounded, size: 22),
+                          )
+                        : _needle.isEmpty ? null : IconButton(
                             onPressed: () {
                               _filter.clear();
                               setState(() => _needle = '');

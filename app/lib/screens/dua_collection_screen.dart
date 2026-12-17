@@ -9,7 +9,6 @@ import '../widgets/sky_card_theme.dart';
 import '../library_repository.dart';
 import '../models.dart';
 import '../text_utils.dart';
-import '../widgets/resume_card.dart';
 import 'duas_screen.dart';
 import 'library_screen.dart';
 
@@ -904,35 +903,33 @@ class _DuaCollectionScreenState extends State<DuaCollectionScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: const JustifiedText(kDuaCollectionTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        children: [
-          for (final book in books)
-            ResumeCard(library: widget.library, book: book, onOpened: _refresh),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: JustifiedText(
-              kDuaCollectionHint,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final book in books) ...[
-            _DuaBookTile(
-              library: widget.library,
-              book: book,
-              cover: _duaCoverFor(book.key),
-              dark: dark,
-              onTap: () => _open(book),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 6.0;
+          const inset = 8.0;
+          // On very small screens or large accessibility fonts, keep rows
+          // readable and allow scrolling instead of clipping their contents.
+          final rowHeight = ((constraints.maxHeight - inset * 2 - gap * 6) / 7)
+              .clamp(68.0, 120.0);
+          return ListView.separated(
+            padding: const EdgeInsets.all(inset),
+            itemCount: books.length,
+            separatorBuilder: (_, __) => const SizedBox(height: gap),
+            itemBuilder: (context, index) {
+              final book = books[index];
+              return SizedBox(
+                height: rowHeight,
+                child: _DuaBookTile(
+                  library: widget.library,
+                  book: book,
+                  cover: _duaCoverFor(book.key),
+                  dark: dark,
+                  onTap: () => _open(book),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -974,108 +971,55 @@ class _DuaBookTile extends StatelessWidget {
 
   Widget _buildWithSky(BuildContext context, Color skyColor) {
     final installed = library.isInstalled(book);
+    final image = switch (book.key) {
+      'sahifa_alawiyya' => 'assets/images/sahifa_najaf.jpg',
+      'sahifa_fatimiyya' => 'assets/images/sahifa_fatima_baqi.jpg',
+      'sahifa' || 'sahifa_baqariyya' => 'assets/images/sahifa_baqi.jpg',
+      'sahifa_razaviyya' => 'assets/images/sahifa_mashhad.jpg',
+      'sahifa_mahdiyya' => 'assets/images/sahifa_jamkaran.jpg',
+      _ => null,
+    };
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: (dark ? kGold : cover.start).withValues(alpha: dark ? 0.35 : 0.25),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: kGold.withValues(alpha: 0.55)),
       ),
       child: InkWell(
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: <Color>[
-                Color.lerp(skyColor, Colors.white, 0.12)!,
-                Color.lerp(skyColor, Colors.black, 0.38)!,
-              ],
+            gradient: LinearGradient(colors: [skyColor, Color.lerp(skyColor, Colors.black, 0.4)!]),
+            image: image == null ? null : DecorationImage(
+              image: AssetImage(image),
+              fit: BoxFit.cover,
+              colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.64), BlendMode.darken),
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-                  ),
-                  child: Icon(cover.icon, color: const Color(0xFFFFE8B0), size: 26),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        cover.arabicTitle,
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(
-                          fontFamily: kArabicFont,
-                          fontSize: 12,
-                          color: Color(0xFFF6DC9B),
-                        ),
-                      ),
-                      JustifiedText(
-                        book.titleUrdu,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      JustifiedText(
-                        book.description,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.white.withValues(alpha: 0.84),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    FutureBuilder<int>(
-                      future: !installed
-                          ? Future<int>.value(0)
-                          : book.key == 'sahifa'
-                              ? library.getChapters(book).then((rows) => rows.length)
-                              : library.countRecords(book),
-                      builder: (_, snapshot) {
-                        final count = snapshot.data ?? 0;
-                        return _CountPill(
-                          installed: installed,
-                          text: !installed
-                              ? 'ڈاؤن لوڈ'
-                              : count > 0
-                                  ? '${arabicNumerals(count)} ${cover.unitLabel}'
-                                  : cover.fallbackCount,
-                          compact: true,
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 6),
-                    Icon(
-                      installed ? Icons.chevron_left_rounded : Icons.download_rounded,
-                      color: Colors.white.withValues(alpha: 0.88),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            child: Row(children: <Widget>[
+              Icon(cover.icon, color: const Color(0xFFFFE8B0), size: 24),
+              const SizedBox(width: 12),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(book.titleUrdu, textDirection: TextDirection.rtl, maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontFamily: kUrduFont, fontSize: 17,
+                      fontWeight: FontWeight.w700, color: Colors.white)),
+                  Text(cover.attribution, textDirection: TextDirection.rtl, maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontFamily: kUrduFont, fontSize: 11, color: Color(0xFFFFE8B0))),
+                ],
+              )),
+              const SizedBox(width: 8),
+              Icon(installed ? Icons.chevron_left_rounded : Icons.download_rounded,
+                color: Colors.white),
+            ]),
           ),
         ),
       ),

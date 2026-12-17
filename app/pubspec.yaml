@@ -3,7 +3,7 @@ publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
 # 1.32.2 release (10049) so this APK installs as an update without uninstalling.
-version: 1.33.1+10051
+version: 1.33.2+10052
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -62,6 +62,11 @@ flutter:
     # The full prayer page has its own portrait mosque wallpaper; the mini
     # card keeps the separate animated skies. Chapter art lives only in lists.
     - assets/images/prayer_details.jpg
+    - assets/images/sahifa_najaf.jpg
+    - assets/images/sahifa_fatima_baqi.jpg
+    - assets/images/sahifa_baqi.jpg
+    - assets/images/sahifa_mashhad.jpg
+    - assets/images/sahifa_jamkaran.jpg
     - assets/images/chapter_wallpaper.jpg
     # Transparent, isolated Kaaba for the live compass's bearing marker.
     - assets/images/kaaba_icon.png

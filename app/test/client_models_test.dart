@@ -284,9 +284,9 @@ void main() {
         duaCollectionBooks.map((book) => book.key).toList(),
         [
           'mafatih',
-          'sahifa',
           'sahifa_alawiyya',
           'sahifa_fatimiyya',
+          'sahifa',
           'sahifa_baqariyya',
           'sahifa_razaviyya',
           'sahifa_mahdiyya',

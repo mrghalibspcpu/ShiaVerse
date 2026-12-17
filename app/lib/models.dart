@@ -52,9 +52,9 @@ const String kDuaCollectionHint = 'کتاب منتخب کریں';
 /// Sahifa Sajjadiyya, Alawiyya, Fatimiyya, Baqariyya, Razaviyya, and Mahdiyya.
 List<BookDefinition> get duaCollectionBooks => [
       BookDefinition.byKey('mafatih')!,
-      BookDefinition.byKey('sahifa')!,
       BookDefinition.byKey('sahifa_alawiyya')!,
       BookDefinition.byKey('sahifa_fatimiyya')!,
+      BookDefinition.byKey('sahifa')!,
       BookDefinition.byKey('sahifa_baqariyya')!,
       BookDefinition.byKey('sahifa_razaviyya')!,
       BookDefinition.byKey('sahifa_mahdiyya')!,

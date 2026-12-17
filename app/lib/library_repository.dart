@@ -1426,7 +1426,7 @@ class LibraryRepository {
         SELECT CASE WHEN s.seq = 1 THEN d.id ELSE d.id * 10000 + s.seq - 1 END AS record_id,
                d.id AS section_id, s.arabic AS arabic, s.translation_ur AS urdu,
                d.title_ur AS section_title, c.title_ur AS chapter_title,
-               CASE WHEN s.seq = 1 THEN COALESCE(d.context_ur, '') ELSE '' END AS commentary,
+               CASE WHEN s.seq = (SELECT MAX(s2.seq) FROM segments s2 WHERE s2.dua_id = d.id) THEN COALESCE(d.context_ur, '') ELSE '' END AS commentary,
                d.source_page AS source_url, 'دعا ' || d.sort_order AS locator,
                1 AS container_type, d.id AS container_id
         FROM segments s JOIN duas d ON d.id = s.dua_id
@@ -1490,7 +1490,7 @@ class LibraryRepository {
           urdu: urLines.sublist(i, end).join('\n'),
           sectionTitle: base.sectionTitle,
           chapterTitle: base.chapterTitle,
-          commentary: cardIndex == 0 ? base.commentary : '',
+          commentary: end == arLines.length ? base.commentary : '',
           footnote: cardIndex == 0 ? base.footnote : '',
           locator: cardIndex == 0 ? base.locator : '${base.locator} • قطعہ ${cardIndex + 1}',
           containerType: base.containerType,

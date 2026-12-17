@@ -26,6 +26,7 @@ import 'package:shiaverse/widgets/reading_hub.dart';
 import 'package:shiaverse/widgets/glass_panel.dart';
 import 'package:shiaverse/library_repository.dart';
 import 'package:shiaverse/models.dart';
+import 'package:shiaverse/text_utils.dart' show arabicNumerals;
 import 'package:shiaverse/screens/prayer_times_screen.dart';
 import 'package:shiaverse/screens/qibla_screen.dart';
 import 'package:shiaverse/widgets/section_background.dart';
@@ -289,10 +290,40 @@ void main() {
     expect(find.byType(DuaCollectionScreen), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('dua-glass-modal')), findsNothing);
     expect(find.text('مفاتیح الجنان'), findsOneWidget);
+    final duaTitles = <String>['صحیفہ علویہ', 'صحیفہ فاطمیہ', 'صحیفہ سجادیہ',
+      'صحیفہ باقریہ', 'صحیفہ رضویہ', 'صحیفہ مہدیہ'];
+    for (final title in duaTitles) {
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(tester.getTopLeft(find.text(duaTitles.first)).dy,
+      lessThan(tester.getTopLeft(find.text(duaTitles.last)).dy));
     expect(tester.takeException(), isNull);
     await tester.pageBack();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await finish(tester, prayer, tasbeeh);
+  });
+
+  testWidgets('encyclopedia numbers can be used to jump within a chapter', (tester) async {
+    phone(tester);
+    final (prayer, tasbeeh) = await controllersAt(tester, localTime(12, 0));
+    final library = _PreviewReaderLibrary();
+    await tester.pumpWidget(host(prayer, tasbeeh, SectionListScreen(
+      library: library,
+      book: BookDefinition.byKey('athna_ashari_encyclopedia')!,
+      chapterId: 1,
+      chapterTitle: 'آزمائشی باب',
+    )));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('مضمون ۱'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '۲۰');
+    await tester.pump();
+    await tester.tap(find.byTooltip('نمبر پر جائیں'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('مضمون ۲۰'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await finish(tester, prayer, tasbeeh);
   });
 
@@ -1032,6 +1063,12 @@ const _previewSurah = QuranSurah(number: 1, nameArabic: 'الفاتحة', nameUr
     revelationPlace: 'مکی', verseCount: 7, revelationOrder: 5);
 
 class _PreviewReaderLibrary extends LibraryRepository {
+  @override
+  Future<List<Map<String, Object?>>> getSections(BookDefinition book, int chapterId) async => [
+    for (var i = 1; i <= 30; i++)
+      {'ID': i, 'Secid': i, 'title': 'مضمون ${arabicNumerals(i)}', 'count': 100},
+  ];
+
   @override
   Future<List<Passage>> getSurahVerses(int chapter) async => const <Passage>[
     Passage(recordId: 1, sectionId: 1, arabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',

@@ -104,33 +104,7 @@ class ReaderScriptToggle extends StatelessWidget {
         onChanged(next);
         unawaited(next.saveScript(next.script));
       },
-      icon: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          const Text(
-            'ع',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: kArabicFont,
-              fontSize: 20,
-              height: 1.0,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (!showing)
-            Transform.rotate(
-              angle: 0.785398, // 45°: a struck-through glyph means "off".
-              child: Container(
-                width: 24,
-                height: 1.6,
-                decoration: BoxDecoration(
-                  color: preferences.palette.accent,
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-            ),
-        ],
-      ),
+      icon: Icon(showing ? Icons.toggle_on_rounded : Icons.toggle_off_rounded, size: 30),
     );
   }
 }
@@ -515,9 +489,10 @@ class _PassageCardState extends State<PassageCard> {
     final passage = widget.passage;
     final showArabic = widget.script != 'urdu' && passage.arabic.trim().isNotEmpty;
     final showUrdu = widget.script != 'arabic' && passage.urdu.trim().isNotEmpty;
+    final isSahifa = widget.book.source == CorpusSource.sahifa;
     final showCommentary =
-        widget.script != 'arabic' && passage.commentary.trim().isNotEmpty;
-    final showFootnote = widget.script != 'arabic' && passage.footnote.trim().isNotEmpty;
+        (isSahifa || widget.script != 'arabic') && passage.commentary.trim().isNotEmpty;
+    final showFootnote = (isSahifa || widget.script != 'arabic') && passage.footnote.trim().isNotEmpty;
     // Never fall back to the raw database id: Parags.ID 562276 is a storage
     // key, not a hadith number, and printing it as one confused readers.
     // Callers pass a proper indexLabel (آیت ٦, حدیث ۵) or a locator instead.
@@ -588,6 +563,11 @@ class _PassageCardState extends State<PassageCard> {
                   ],
                 ),
               ),
+              if (isSahifa && showFootnote) ...[
+                _AnnotatedBox(label: 'طریقہ و آدابِ تلاوت', body: passage.footnote,
+                  color: widget.palette.accent, textColor: textColor, fontScale: widget.fontScale),
+                const SizedBox(height: 14),
+              ],
               if (showArabic) ...[
                 // Plain Text on purpose, inside a SelectionArea provided by the
                 // reader screens: a SelectableText per card made long lists
@@ -625,10 +605,13 @@ class _PassageCardState extends State<PassageCard> {
                 ),
               if (showCommentary) ...[
                 const SizedBox(height: 10),
-                _ExpandableNote(
+                if (isSahifa)
+                  _AnnotatedBox(label: 'مناسبت و فضیلت', body: passage.commentary,
+                    color: widget.palette.accent, textColor: textColor, fontScale: widget.fontScale)
+                else _ExpandableNote(
                   query: widget.searchQuery,
                   focusMatch: widget.focusMatch && _matches('${passage.arabic} ${passage.urdu}').isEmpty,
-                  label: widget.book.source == CorpusSource.sahifa ? 'مناسبت و فضیلت' : 'تفسیری حاشیہ',
+                  label: 'تفسیری حاشیہ',
                   body: passage.commentary,
                   expanded: _showCommentary,
                   onToggle: () => setState(() => _showCommentary = !_showCommentary),
@@ -636,7 +619,7 @@ class _PassageCardState extends State<PassageCard> {
                   fontScale: widget.fontScale,
                 ),
               ],
-              if (showFootnote) ...[
+              if (!isSahifa && showFootnote) ...[
                 const SizedBox(height: 10),
                 _ExpandableNote(
                   query: widget.searchQuery,
