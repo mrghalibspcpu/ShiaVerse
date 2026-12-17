@@ -167,14 +167,14 @@ class BookDefinition {
       source: CorpusSource.balagha,
       recordLabel: 'فقرا',
     ),
-    // The curated encyclopaedia (3,894 Urdu WikiShia articles, CC BY-SA 4.0).
+    // The curated encyclopaedia (3,279 Urdu WikiShia articles, CC BY-SA 4.0).
     // Kept at its stable index so `bookAccent` never shifts earlier books.
     BookDefinition(
       key: 'athna_ashari_encyclopedia',
       fileName: 'athna_ashri_encyclopedia.db',
       titleUrdu: 'اثنا عشری انسائکلوپیڈیا',
       titleLatin: 'Twelver Shia Encyclopedia',
-      description: '4000 کے قریب مضامین پر مشتمل — ائمہ، اہل بیت، عقائد، تاریخ، شخصیات اور مقامات (ویکی شیعہ)',
+      description: '۳۰۰۰ سے زائد مضامین پر مشتمل — ائمہ، اہل بیت، عقائد، تاریخ، شخصیات اور مقامات (ویکی شیعہ)',
       source: CorpusSource.encyclopedia,
       recordLabel: 'مضمون',
     ),

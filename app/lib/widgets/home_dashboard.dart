@@ -89,7 +89,7 @@ enum HomeSection {
   ),
   encyclopedia(
     'اثنا عشری انسائکلوپیڈیا',
-    '4000 کے قریب مضامین پر مشتمل',
+    '۳۰۰۰ سے زائد مضامین پر مشتمل',
     Icons.travel_explore_rounded,
     Color(0xFF4A2260),
     Color(0xFF27103A),

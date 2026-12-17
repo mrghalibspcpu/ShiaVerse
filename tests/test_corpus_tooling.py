@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import gzip
 import json
 import sys
 import unittest
@@ -106,7 +107,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(totals["sahifa_rows"], 2103)
         self.assertEqual(totals["sahifa_alawiyya_duas"], 160)
         self.assertEqual(totals["sahifa_collection_duas"], 305)
-        self.assertEqual(totals["encyclopedia_articles"], 3894)
+        self.assertEqual(totals["encyclopedia_articles"], 3279)
 
     def test_asset_names_match_what_the_app_requests(self):
         """`<name>` + `<extension>` must equal the file publish_databases.py writes."""
@@ -169,16 +170,17 @@ class ManifestTests(unittest.TestCase):
         )
         self.assertIsNotNone(block_match, "_bundledDatabaseUpdates missing in library_repository.dart")
         pairs = re.findall(r"'([^']+)'\s*:\s*'([0-9a-f]{64})'", block_match.group(1))
-        self.assertEqual(len(pairs), 9, f"Expected 9 bundled DB updates, got {pairs}")
+        self.assertEqual(len(pairs), 10, f"Expected 10 bundled DB updates, got {pairs}")
         by_name = {entry["name"]: entry for entry in self.manifest["databases"]}
         app_assets = ROOT / "app" / "assets" / "databases"
         for name, dart_hash in pairs:
             with self.subTest(name):
                 self.assertIn(name, by_name)
                 self.assertEqual(dart_hash, by_name[name]["sha256"])
-                asset_path = app_assets / name
+                asset_path = app_assets / (name + '.gz' if name == 'athna_ashri_encyclopedia.db' else name)
                 self.assertTrue(asset_path.is_file(), f"{name} missing in app/assets/databases")
-                self.assertEqual(dart_hash, hashlib.sha256(asset_path.read_bytes()).hexdigest())
+                raw = gzip.decompress(asset_path.read_bytes()) if name == 'athna_ashri_encyclopedia.db' else asset_path.read_bytes()
+                self.assertEqual(dart_hash, hashlib.sha256(raw).hexdigest())
         self.assertIn("'athna_ashari_encyclopedia.db'", repo_dart)
         self.assertFalse((ROOT / "assets" / "athna_ashari_encyclopedia.db.gz").exists())
 
@@ -311,13 +313,30 @@ class SelectedEncyclopediaTests(unittest.TestCase):
         self.assertFalse((ROOT / "assets" / "athna_ashari_encyclopedia.db.gz").exists())
 
     def test_article_and_structure_counts_match_wikishia_corpus(self):
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM articles").fetchone()[0], 3894)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM sections").fetchone()[0], 27751)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM source_references").fetchone()[0], 87515)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM articles").fetchone()[0], 3279)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM sections").fetchone()[0], 27099)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM source_references").fetchone()[0], 87510)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM topics").fetchone()[0], 29)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM topic_articles").fetchone()[0], 2261)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM aliases").fetchone()[0], 14617)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM topic_articles").fetchone()[0], 968)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM aliases").fetchone()[0], 13973)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM imams").fetchone()[0], 12)
+
+    def test_calendar_day_pages_are_removed_without_losing_real_events(self):
+        from reclassify_encyclopedia import DAY
+        titles = [r[0] for r in self.db.execute('SELECT title_ur FROM articles')]
+        self.assertFalse([title for title in titles if DAY.fullmatch(title.strip())])
+        self.assertIn('33 روزہ جنگ', titles)
+        self.assertIn('واقعہ کربلا', titles)
+        for table in ('sections', 'source_references', 'aliases', 'topic_articles'):
+            self.assertEqual(self.db.execute(f'SELECT COUNT(*) FROM {table} WHERE article_id NOT IN (SELECT id FROM articles)').fetchone()[0], 0)
+
+    def test_refined_groups_are_consistent_and_browsable(self):
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM groups').fetchone()[0], 22)
+        for title, slug in [('سورہ فاتحہ', 'quran_surahs'), ('واقعہ کربلا', 'karbala'), ('جنگ صفین', 'battles')]:
+            row = self.db.execute('SELECT g.slug FROM articles a JOIN groups g ON g.id=a.group_id WHERE a.title_ur=?', (title,)).fetchone()
+            if row is not None:
+                self.assertEqual(row[0], slug, title)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM articles WHERE group_id NOT IN (SELECT id FROM groups)').fetchone()[0], 0)
 
     def test_every_section_keeps_a_wikishia_url(self):
         rows = self.db.execute(

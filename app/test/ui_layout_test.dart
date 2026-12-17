@@ -222,7 +222,7 @@ void main() {
       expect(find.text('مفاتیح الجنان\nو صحائف اہل بیت (ع)'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);
       expect(find.text('اثنا عشری انسائکلوپیڈیا'), findsOneWidget);
-      expect(find.text('4000 کے قریب مضامین پر مشتمل'), findsOneWidget);
+      expect(find.text('۳۰۰۰ سے زائد مضامین پر مشتمل'), findsOneWidget);
       expect(find.text('دینی مسائل'), findsNothing);
       expect(find.text('پوری لائبریری میں تلاش کریں…'), findsOneWidget);
       expect(find.byType(HomeDockBar), findsOneWidget);

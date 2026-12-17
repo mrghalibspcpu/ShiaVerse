@@ -26,7 +26,7 @@ export 'text_utils.dart'
 /// readers who already hold an index rebuild it. 13: adds the four new Sahifa
 /// books, replaces Uyun Akhbar al-Rida with the revised edition, and replaces
 /// the 574-article Wikipedia encyclopedia with the 3,894-article WikiShia one.
-const int _searchIndexVersion = 14;
+const int _searchIndexVersion = 15;
 
 /// Retired databases removed in 1.30–1.33; deleted cleanly on upgrade along
 /// with any SQLite sidecars, partial downloads, and stale verification stamps.
@@ -54,6 +54,7 @@ const Set<String> _structuredSahifaKeys = <String>{
 /// next startup before any reader opens it.
 const Map<String, String> _bundledDatabaseUpdates = <String, String>{
   'quran.db': 'add5578f676844c558efc12da40c920120d913ffff2a8af9310a5ef415aa8e3c',
+  'athna_ashri_encyclopedia.db': '685481f81c725083fc5ffc5e38a17bec196a3ab652d3d0ed12f8ad514bd6c136',
   'mafatihdb-v4.db': 'cc01c16db7652df6b00997c1ab7eebba354733c75334a2fc8d795702afc4c182',
   'Sahifa_Sajjadiyya_full_runtime.sqlite3':
       'ad65542a5d430be203500464355d67148b774632cd12b8918808998724fc4f05',
@@ -403,13 +404,15 @@ class LibraryRepository {
 
       ByteData data;
       try {
-        data = await rootBundle.load('assets/databases/${book.fileName}');
+        final suffix = book.source == CorpusSource.encyclopedia ? '.gz' : '';
+        data = await rootBundle.load('assets/databases/${book.fileName}$suffix');
       } on FlutterError catch (_) {
         final exists = await output.exists() && await output.length() > 0;
         return (installed: exists, needsIndexes: exists);
       }
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      if (bytes.isEmpty) {
+      final raw = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes = book.source == CorpusSource.encyclopedia ? gzip.decode(raw) : raw;
+      if (bytes.isEmpty || sha256.convert(bytes).toString() != expectedUpdateHash) {
         final exists = await output.exists() && await output.length() > 0;
         return (installed: exists, needsIndexes: exists);
       }
@@ -1262,8 +1265,7 @@ class LibraryRepository {
   Future<List<Map<String, Object?>>> getChapters(BookDefinition book) async {
     final db = await _openBook(book);
     if (book.source == CorpusSource.encyclopedia) {
-      // The ten curated groups of the corpus are the chapters, in reading
-      // order (ائمہ، انبیاء و اہل بیت، عقائد …).
+      // The curated groups are the chapters, in reading order.
       return db.rawQuery('''
         SELECT g.id AS ID, g.id AS cid, g.slug AS slug,
                g.title_ur AS title, g.article_count AS count

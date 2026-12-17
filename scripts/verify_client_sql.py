@@ -394,7 +394,7 @@ def encyclopedia(connection: sqlite3.Connection) -> None:
     groups = connection.execute(
         "SELECT title_ur, sort_order, article_count FROM groups ORDER BY sort_order"
     ).fetchall()
-    check("encyclopedia: ten curated chapters", len(groups) == 10, f"{len(groups)}")
+    check("encyclopedia: 22 chapters", len(groups) == 22, f"{len(groups)}")
     check(
         "encyclopedia: every chapter has articles",
         all((row[2] or 0) > 0 for row in groups),
@@ -434,7 +434,7 @@ def encyclopedia(connection: sqlite3.Connection) -> None:
     imams = run(connection, "FROM imams AS i JOIN articles AS a ON a.id = i.article_id\n        ORDER BY i.imam_number")
     check("encyclopedia: twelve Imam biographies", len(imams) == 12, f"{len(imams)}")
     topics = run(connection, "LEFT JOIN topic_articles AS ta ON ta.topic_id = t.id")
-    check("encyclopedia: 29 curated topics resolve to articles", len(topics) == 29, f"{len(topics)}")
+    check("encyclopedia: surviving topics resolve to articles", len(topics) == 19, f"{len(topics)}")
     topic_articles = run(connection, "FROM topic_articles AS ta\n        JOIN articles AS a ON a.id = ta.article_id", (topics[0][0],))
     check("encyclopedia: topic opens linked articles", len(topic_articles) >= 10, f"{len(topic_articles)}")
     aliases = connection.execute("SELECT COUNT(*) FROM aliases WHERE LENGTH(TRIM(alias_search)) > 0").fetchone()[0]

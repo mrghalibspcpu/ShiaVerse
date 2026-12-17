@@ -54,7 +54,7 @@ enum StudyTrack {
   /// in this new study picker, matching the visible دینی مسائل selection.
   sistani('فتاویٰ — آیت اللہ سیستانی', 'احکام اور مسائل'),
   najafi('فتاویٰ — آیت اللہ نجفی', 'احکام اور مسائل'),
-  encyclopedia('اثنا عشری انسائکلوپیڈیا', '4000 کے قریب مضامین پر مشتمل');
+  encyclopedia('اثنا عشری انسائکلوپیڈیا', '۳۰۰۰ سے زائد مضامین پر مشتمل');
 
   const StudyTrack(this.titleUrdu, this.subtitleUrdu);
 

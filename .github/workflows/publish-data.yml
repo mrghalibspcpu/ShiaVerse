@@ -27,6 +27,7 @@ on:
         type: string
         default: Corpus v2 — Shia Library databases
   push:
+    branches: [main]
     paths:
       - 'assets/database-manifest.json'
       - '.github/workflows/publish-data.yml'

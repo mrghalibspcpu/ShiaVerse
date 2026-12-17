@@ -95,7 +95,7 @@ class FullSearchCoverageTests(unittest.TestCase):
                     elif spec.key == 'uyun':
                         self.assertEqual(len(seen), 954)
                     elif spec.source == 'encyclopedia':
-                        self.assertEqual(len(seen), 27751)
+                        self.assertEqual(len(seen), 27099)
                     elif spec.source == 'sahifa':
                         # The refreshed Drive edition contains just the 83
                         # reader sections, with Arabic and Urdu rows.

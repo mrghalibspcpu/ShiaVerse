@@ -343,7 +343,7 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
   List<MoreFeature> _moreFeatures(BuildContext homeContext) => <MoreFeature>[
         MoreFeature(
           title: 'نئی کتابیں',
-          subtitle: 'اثنا عشری انسائکلوپیڈیا (ویکی شیعہ) — 4000 کے قریب مضامین',
+          subtitle: 'اثنا عشری انسائکلوپیڈیا (ویکی شیعہ) — ۳۰۰۰ سے زائد مضامین',
           icon: Icons.library_add_rounded,
           color: const Color(0xFF4B3B78),
           onOpen: () => unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(

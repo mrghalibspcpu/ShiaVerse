@@ -12,7 +12,7 @@ import '../widgets/resume_card.dart';
 import 'library_screen.dart';
 
 /// **نئی کتابیں** — reachable from **Xplore** and showcasing newly added books:
-/// the upgraded 3,894-article Urdu WikiShia **اثنا عشری انسائکلوپیڈیا** plus
+/// the upgraded 3,279-article Urdu WikiShia **اثنا عشری انسائکلوپیڈیا** plus
 /// quick links to the four newly added Sahifa collections.
 class NewBooksScreen extends StatefulWidget {
   const NewBooksScreen({
@@ -214,7 +214,7 @@ class _EncyclopediaShelfCard extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            '4000 کے قریب مضامین پر مشتمل',
+                            '۳۰۰۰ سے زائد مضامین پر مشتمل',
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
                               fontFamily: kUrduFont,
@@ -492,7 +492,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
                         articles: data.stats.articles,
                         sections: data.stats.sections,
                         references: data.stats.references,
-                        topics: topics.length,
                       ),
                       const SizedBox(height: 12),
                       ResumeCard(
@@ -675,7 +674,7 @@ class _NotInstalledView extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               const Text(
-                '4000 کے قریب مضامین پر مشتمل',
+                '۳۰۰۰ سے زائد مضامین پر مشتمل',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: kUrduFont,
@@ -727,13 +726,11 @@ class _HeroBanner extends StatelessWidget {
     required this.articles,
     required this.sections,
     required this.references,
-    required this.topics,
   });
 
   final int articles;
   final int sections;
   final int references;
-  final int topics;
 
   @override
   Widget build(BuildContext context) {
@@ -806,7 +803,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '4000 کے قریب مضامین پر مشتمل — مکمل آف لائن اور اصل حوالہ جات کے ساتھ',
+                  '۳۰۰۰ سے زائد مضامین پر مشتمل — مکمل آف لائن اور اصل حوالہ جات کے ساتھ',
                   style: TextStyle(
                     fontFamily: kUrduFont,
                     fontSize: 13.5,
@@ -829,8 +826,6 @@ class _HeroBanner extends StatelessWidget {
                       _StatCell(value: _formatCount(sections), label: 'حصے'),
                       _StatDivider(),
                       _StatCell(value: _formatCount(references), label: 'حوالے'),
-                      _StatDivider(),
-                      _StatCell(value: _formatCount(topics), label: 'موضوعات'),
                     ],
                   ),
                 ),
@@ -1274,15 +1269,11 @@ class _SectionHeader extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.badge,
-    this.actionLabel,
-    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String badge;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1319,20 +1310,6 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
         ),
-        if (actionLabel != null && onAction != null) ...<Widget>[
-          const SizedBox(width: 4),
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: Text(
-              actionLabel!,
-              style: const TextStyle(fontFamily: kUrduFont, fontSize: 13),
-            ),
-          ),
-        ],
       ],
     );
   }

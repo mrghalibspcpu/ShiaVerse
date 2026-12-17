@@ -127,7 +127,7 @@ class DataInstaller {
       if (remote != null && !remote.isEmpty) {
         // A stale public manifest must not roll bundled 1.33.1 replacements
         // back to the old schemas while the data release catches up.
-        const pinned = {'quran', 'sahifa_fatimiyya'};
+        const pinned = {'quran', 'sahifa_fatimiyya', 'athna_ashari_encyclopedia'};
         final local = catalog;
         catalog = DataCatalog(
           packages: [
@@ -195,9 +195,11 @@ class DataInstaller {
     void Function(DataProgress progress)? onProgress,
   }) async {
     await directory.create(recursive: true);
-    if (package.key == 'quran' || package.key == 'sahifa_fatimiyya') {
-      final data = await rootBundle.load('assets/databases/${package.fileName}');
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    if (package.key == 'quran' || package.key == 'sahifa_fatimiyya' || package.key == 'athna_ashari_encyclopedia') {
+      final suffix = package.key == 'athna_ashari_encyclopedia' ? '.gz' : '';
+      final data = await rootBundle.load('assets/databases/${package.fileName}$suffix');
+      final raw = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes = suffix.isEmpty ? raw : gzip.decode(raw);
       if (bytes.length != package.sizeBytes || sha256.convert(bytes).toString() != package.sha256) {
         throw const DataInstallException('مقامی فائل کی تصدیق ناکام رہی۔');
       }

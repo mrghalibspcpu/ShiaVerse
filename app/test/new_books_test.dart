@@ -52,7 +52,7 @@ void main() {
     expect(package.source, 'encyclopedia');
     expect(package.sha256, hasLength(64));
     expect(package.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
-    // 3,894 Urdu WikiShia articles across ten groups is 89,419,776 bytes.
+    // The reader edition preserves more than 3,000 WikiShia articles.
     expect(package.sizeBytes, greaterThan(80 * 1024 * 1024));
     expect(package.isDownloadable, isTrue);
     expect(catalog.extension, '.gz');
@@ -68,11 +68,11 @@ void main() {
         .cast<Map<String, dynamic>>()
         .firstWhere((item) => item['key'] == 'athna_ashari_encyclopedia');
     final records = entry['records'] as Map<String, dynamic>;
-    expect(records['articles'], 3894);
-    expect(records['sections'], 27751);
+    expect(records['articles'], 3279);
+    expect(records['sections'], 27099);
     expect(records['topics'], 29);
-    expect(records['topic_articles'], 2261);
-    expect(records['aliases'], 14617);
+    expect(records['topic_articles'], 968);
+    expect(records['aliases'], 13973);
     expect(records['imams'], 12);
     final bytes = gzip.decode(packedFile.readAsBytesSync());
     expect(bytes.length, entry['size_bytes']);

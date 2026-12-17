@@ -15,7 +15,7 @@
     "sahifa_rows": 2103,
     "sahifa_alawiyya_duas": 160,
     "sahifa_collection_duas": 305,
-    "encyclopedia_articles": 3894,
+    "encyclopedia_articles": 3279,
     "fatwa_answers": 9723,
     "balagha_sections": 810
   },
@@ -198,18 +198,18 @@
       "title_urdu": "اثنا عشری انسائکلوپیڈیا",
       "title_latin": "Twelver Shia Encyclopedia",
       "record_label": "مضمون",
-      "size_bytes": 89419776,
-      "sha256": "a2796a15c20f00fcd6f95ec0ac0e10562b4d2f69a04f30cc509fe95b4d142695",
+      "size_bytes": 87687168,
+      "sha256": "685481f81c725083fc5ffc5e38a17bec196a3ab652d3d0ed12f8ad514bd6c136",
       "records": {
-        "articles": 3894,
-        "groups": 10,
-        "sections": 27751,
-        "source_references": 87515,
+        "articles": 3279,
+        "groups": 22,
+        "sections": 27099,
+        "source_references": 87510,
         "imams": 12,
         "topics": 29,
-        "topic_articles": 2261,
-        "aliases": 14617,
-        "related_articles": 53116
+        "topic_articles": 968,
+        "aliases": 13973,
+        "related_articles": 46707
       }
     },
     {
