@@ -291,7 +291,8 @@ void main() {
     expect(find.text('مفاتیح الجنان'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await finish(tester, prayer, tasbeeh);
   });
 
