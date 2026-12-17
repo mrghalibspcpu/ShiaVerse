@@ -1017,7 +1017,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                               icon: const Icon(Icons.keyboard_double_arrow_up_rounded),
                               onPressed: () {
                                 if (_sectionScroll.isAttached) {
-                                  _sectionScroll.scrollTo(index: 0, duration: const Duration(milliseconds: 300));
+                                  _sectionScroll.jumpTo(index: 0);
                                 }
                               },
                             ),
@@ -1050,7 +1050,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                               icon: const Icon(Icons.keyboard_double_arrow_down_rounded),
                               onPressed: () {
                                 if (_sectionScroll.isAttached) {
-                                  _sectionScroll.scrollTo(index: sections.length - 1, duration: const Duration(milliseconds: 300));
+                                  _sectionScroll.jumpTo(index: sections.length - 1);
                                 }
                               },
                             ),
