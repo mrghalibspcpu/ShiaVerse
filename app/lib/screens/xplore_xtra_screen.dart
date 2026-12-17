@@ -38,7 +38,7 @@ class XploreXtraScreen extends StatelessWidget {
                       Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD992), size: 34),
                       SizedBox(width: 14),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                        JustifiedText('چھوٹے tools، بڑا فائدہ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                        JustifiedText('مطالعہ اور روزمرہ سہولتیں', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
                         SizedBox(height: 5),
                         JustifiedText('روزمرہ مطالعے اور عبادت کے کام ایک آسان جگہ پر۔', style: TextStyle(fontSize: 12.5, height: 1.6, color: Color(0xFFE5D8C3))),
                       ])),

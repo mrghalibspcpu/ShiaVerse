@@ -379,6 +379,16 @@ def structured_sahifa(key: str, expected_duas: int):
     return check_book
 
 
+def fatimiyya(connection: sqlite3.Connection) -> None:
+    query = extract_query("d.arabic_full AS arabic, d.translation_ur_full AS urdu")
+    rows = connection.execute(f"SELECT * FROM ({query}) ORDER BY record_id").fetchall()
+    check("sahifa fatimiyya: 65 reader entries", len(rows) == 65 and len({r[0] for r in rows}) == 65)
+    chapters = run(connection, "COALESCE(d.context_ur, '') AS purpose")
+    check("sahifa fatimiyya: chapter list", len(chapters) == 65)
+    segments = run(connection, "s.translation_ur AS urdu", (rows[0][0],))
+    check("sahifa fatimiyya: aligned segments", len(segments) > 0)
+
+
 def encyclopedia(connection: sqlite3.Connection) -> None:
     """The encyclopaedia reads exactly like the other books."""
     groups = connection.execute(
@@ -476,7 +486,7 @@ def build_index(paths: dict[str, Path]) -> sqlite3.Connection:
         "nahjul_balagha": "WHERE x.Type BETWEEN 1 AND 3\n          ORDER BY record_id",
         "sahifa": "SELECT d.ID AS record_id, d.t_id * 10000",
         "sahifa_alawiyya": "'صحیفہ علویہ' AS chapter_title",
-        "sahifa_fatimiyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
+        "sahifa_fatimiyya": "d.arabic_full AS arabic, d.translation_ur_full AS urdu",
         "sahifa_baqariyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
         "sahifa_razaviyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
         "sahifa_mahdiyya": "COALESCE(d.occasion_or_purpose, '') AS commentary",
@@ -564,7 +574,7 @@ def run_checks(paths: dict[str, Path]) -> None:
         ("nahjul_balagha", balagha),
         ("sahifa", sahifa),
         ("sahifa_alawiyya", sahifa_alawiyya),
-        ("sahifa_fatimiyya", structured_sahifa("sahifa_fatimiyya", 72)),
+        ("sahifa_fatimiyya", fatimiyya),
         ("sahifa_baqariyya", structured_sahifa("sahifa_baqariyya", 52)),
         ("sahifa_razaviyya", structured_sahifa("sahifa_razaviyya", 128)),
         ("sahifa_mahdiyya", structured_sahifa("sahifa_mahdiyya", 60)),

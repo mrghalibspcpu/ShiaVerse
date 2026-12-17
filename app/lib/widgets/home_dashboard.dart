@@ -24,6 +24,7 @@ import '../services/prayer_locations.dart' show LocationSource;
 import '../services/prayer_scope.dart';
 import '../services/tasbeeh_controller.dart';
 import 'sky_backdrop.dart';
+import 'sky_card_theme.dart';
 import 'weather_badge.dart';
 
 /// The home dashboard: the fifteen containers of the approved design.
@@ -73,7 +74,7 @@ enum HomeSection {
     Color(0xFF073B42),
   ),
   duas(
-    'مفاتیح الجنان و صحائف',
+    'مفاتیح الجنان\nو صحائف اہل بیت (ع)',
     '۷ کتبِ ادعیہ و مناجات',
     Icons.mosque,
     Color(0xFF135C78),
@@ -131,19 +132,15 @@ enum HomeSection {
 }
 
 /// Opens a collection from the dashboard (or from the bottom panel): its own
-/// screen (or frosted-glass picker for **مفاتیح الجنان و صحائف**) when
-/// installed, and the download screen when not installed.
+/// full screen when installed, and the download screen when not installed.
+/// The dua collection remains browsable even before its books are installed.
 Future<void> openHomeSection(
   BuildContext context, {
   required LibraryRepository library,
   required HomeSection section,
   VoidCallback? onOpenData,
 }) async {
-  if (section == HomeSection.duas) {
-    await showDuaCollectionSheet(context, library: library, onOpenData: onOpenData);
-    return;
-  }
-  if (!section.isInstalled(library)) {
+  if (section != HomeSection.duas && !section.isInstalled(library)) {
     onOpenData?.call();
     return;
   }
@@ -255,7 +252,9 @@ class _DockSquare extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
+
+  Widget _buildWithSky(BuildContext context, Color skyColor) {
     final palette = DashboardPalette.of(context);
     return Semantics(
       button: true,
@@ -281,9 +280,9 @@ class _DockSquare extends StatelessWidget {
                     end: Alignment.bottomRight,
                     stops: const <double>[0, 0.48, 1],
                     colors: <Color>[
-                      Color.lerp(item.color, Colors.white, selected ? 0.30 : 0.22)!,
-                      item.color.withValues(alpha: 0.96),
-                      Color.lerp(item.color, Colors.black, 0.46)!,
+                      Color.lerp(skyColor, Colors.white, selected ? 0.30 : 0.18)!,
+                      skyColor,
+                      Color.lerp(skyColor, Colors.black, 0.46)!,
                     ],
                   ),
                   border: Border.all(color: palette.goldSoft.withValues(alpha: 0.94), width: selected ? 1.8 : 1.2),
@@ -2109,7 +2108,9 @@ class _SectionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
+
+  Widget _buildWithSky(BuildContext context, Color skyColor) {
     final palette = DashboardPalette.of(context);
     return Semantics(
       button: true,
@@ -2126,9 +2127,9 @@ class _SectionCard extends StatelessWidget {
                 end: Alignment.bottomRight,
                 stops: const <double>[0, 0.48, 1],
                 colors: <Color>[
-                  Color.lerp(section.start, Colors.white, 0.18)!,
-                  section.start.withValues(alpha: 0.95),
-                  Color.lerp(section.end, Colors.black, 0.20)!,
+                  Color.lerp(skyColor, Colors.white, 0.18)!,
+                  skyColor,
+                  Color.lerp(skyColor, Colors.black, 0.42)!,
                 ],
               ),
               borderRadius: BorderRadius.circular(18),

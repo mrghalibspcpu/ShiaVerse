@@ -124,7 +124,25 @@ class DataInstaller {
     }
     if (allowNetwork) {
       final remote = await _fetchRemoteCatalog();
-      if (remote != null && !remote.isEmpty) catalog = remote;
+      if (remote != null && !remote.isEmpty) {
+        // A stale public manifest must not roll bundled 1.33.1 replacements
+        // back to the old schemas while the data release catches up.
+        const pinned = {'quran', 'sahifa_fatimiyya'};
+        final local = catalog;
+        catalog = DataCatalog(
+          packages: [
+            for (final pkg in remote.packages)
+              if (pinned.contains(pkg.key) && local.byKey(pkg.key) != null)
+                local.byKey(pkg.key)!
+              else
+                pkg,
+            for (final pkg in local.packages)
+              if (pinned.contains(pkg.key) && remote.byKey(pkg.key) == null) pkg,
+          ],
+          baseUrls: remote.baseUrls,
+          extension: remote.extension,
+        );
+      }
     }
     if (catalog.isEmpty) {
       throw const DataInstallException(
@@ -177,6 +195,18 @@ class DataInstaller {
     void Function(DataProgress progress)? onProgress,
   }) async {
     await directory.create(recursive: true);
+    if (package.key == 'quran' || package.key == 'sahifa_fatimiyya') {
+      final data = await rootBundle.load('assets/databases/${package.fileName}');
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      if (bytes.length != package.sizeBytes || sha256.convert(bytes).toString() != package.sha256) {
+        throw const DataInstallException('مقامی فائل کی تصدیق ناکام رہی۔');
+      }
+      final staging = File('${directory.path}/${package.fileName}.tmp');
+      await staging.writeAsBytes(bytes, flush: true);
+      await staging.rename('${directory.path}/${package.fileName}');
+      onProgress?.call(DataProgress(key: package.key, phase: 'مکمل', received: bytes.length, total: bytes.length));
+      return;
+    }
     final partial = File('${directory.path}/${package.fileName}.part');
     final partialUrlMeta = File('${directory.path}/${package.fileName}.part.url');
     for (var attempt = 0; attempt < 2; attempt++) {

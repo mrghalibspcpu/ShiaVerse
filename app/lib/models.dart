@@ -44,7 +44,7 @@ List<BookDefinition> get fatawaBooks => BookDefinition.all
 /// Mafatih al-Jinan and the six Sahifas are offered as ONE library entry:
 /// tapping opens a frosted glass picker with all seven dua books.
 const String kDuaCollectionKey = 'dua_collection';
-const String kDuaCollectionTitle = 'مفاتیح الجنان و صحائف';
+const String kDuaCollectionTitle = 'مفاتیح الجنان و صحائف اہل بیت (ع)';
 const String kDuaCollectionSubtitle = 'دعائیں، زیارات، اعمال اور مناجات';
 const String kDuaCollectionHint = 'کتاب منتخب کریں';
 
@@ -194,7 +194,7 @@ class BookDefinition {
       fileName: 'sahifa_fatimiyya.db',
       titleUrdu: 'صحیفہ فاطمیہ',
       titleLatin: 'Sahifa Fatimiyya',
-      description: 'حضرت فاطمہ زہرا (س) سے منسوب ۷۲ دعائیں، تسبیحات اور مناجات',
+      description: 'حضرت فاطمہ زہرا (س) سے منسوب ۶۵ دعائیں، تسبیحات اور مناجات',
       source: CorpusSource.sahifa,
       recordLabel: 'دعا',
     ),

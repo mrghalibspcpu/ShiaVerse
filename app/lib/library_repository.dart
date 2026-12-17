@@ -26,7 +26,7 @@ export 'text_utils.dart'
 /// readers who already hold an index rebuild it. 13: adds the four new Sahifa
 /// books, replaces Uyun Akhbar al-Rida with the revised edition, and replaces
 /// the 574-article Wikipedia encyclopedia with the 3,894-article WikiShia one.
-const int _searchIndexVersion = 13;
+const int _searchIndexVersion = 14;
 
 /// Retired databases removed in 1.30–1.33; deleted cleanly on upgrade along
 /// with any SQLite sidecars, partial downloads, and stale verification stamps.
@@ -53,6 +53,7 @@ const Set<String> _structuredSahifaKeys = <String>{
 /// migration idempotent; a stale installed copy is replaced atomically on the
 /// next startup before any reader opens it.
 const Map<String, String> _bundledDatabaseUpdates = <String, String>{
+  'quran.db': 'add5578f676844c558efc12da40c920120d913ffff2a8af9310a5ef415aa8e3c',
   'mafatihdb-v4.db': 'cc01c16db7652df6b00997c1ab7eebba354733c75334a2fc8d795702afc4c182',
   'Sahifa_Sajjadiyya_full_runtime.sqlite3':
       'ad65542a5d430be203500464355d67148b774632cd12b8918808998724fc4f05',
@@ -60,7 +61,7 @@ const Map<String, String> _bundledDatabaseUpdates = <String, String>{
       '5cfbeaad21aaca7c9cf9ded9bea514003bf22bd87345d3e55878e38003e941ce',
   // 1.33 ships the four additional Sahifas offline inside the APK.
   'sahifa_fatimiyya.db':
-      'd8b48c9bacdb51fd3f67b0ff76368ae1b525cde009e1ae7175a5f54cbc1911ea',
+      'c589f1d30e59982e781ffb05be821610acb94256fb33124e607d674d48fadcb9',
   'sahifa_baqariyya.db':
       '1df95b1349474789ac9b9104f97171401690154e9f56b8f4913d5ebb0e92f63f',
   'sahifa_razaviyya.db':
@@ -1020,7 +1021,9 @@ class LibraryRepository {
             ? const [
                 'CREATE INDEX IF NOT EXISTS shia_alawiyya_group ON "دعائیں"("گروہ_شناخت", "دعا_نمبر")',
               ]
-            : _structuredSahifaKeys.contains(book.key)
+            : book.key == 'sahifa_fatimiyya'
+                ? const ['CREATE INDEX IF NOT EXISTS shia_fatimiya_chapter ON duas(chapter_id, sort_order)']
+                : _structuredSahifaKeys.contains(book.key)
                 ? const [
                     'CREATE INDEX IF NOT EXISTS shia_sahifa_duas_chapter ON duas(chapter, id)',
                   ]
@@ -1187,6 +1190,17 @@ class LibraryRepository {
         FROM "دعائیں" AS d
       ''';
     }
+    if (book.key == 'sahifa_fatimiyya') {
+      return '''
+        SELECT d.id AS record_id, d.id AS section_id,
+          d.arabic_full AS arabic, d.translation_ur_full AS urdu,
+          d.title_ur AS section_title, c.title_ur AS chapter_title,
+          COALESCE(d.context_ur, '') AS commentary,
+          d.source_page AS source_url, 'دعا ' || d.sort_order AS locator,
+          1 AS container_type, d.id AS container_id
+        FROM duas AS d JOIN chapters AS c ON c.id = d.chapter_id
+      ''';
+    }
     if (_structuredSahifaKeys.contains(book.key)) {
       return '''
         SELECT d.id AS record_id, d.id AS section_id,
@@ -1257,6 +1271,16 @@ class LibraryRepository {
         ORDER BY g.sort_order
       ''');
     }
+    if (book.key == 'sahifa_fatimiyya') {
+      return db.rawQuery('''
+        SELECT d.id AS ID, d.id AS cid, d.title_ur AS title,
+               c.title_ur AS chapter_title, c.title_ur AS category,
+               COALESCE(d.context_ur, '') AS purpose,
+               'دعا ' || d.sort_order AS locator
+        FROM duas d JOIN chapters c ON c.id = d.chapter_id
+        ORDER BY c.sort_order, d.sort_order
+      ''');
+    }
     if (_structuredSahifaKeys.contains(book.key)) {
       return db.rawQuery('''
         SELECT id AS ID, id AS cid, urdu_title AS title,
@@ -1290,6 +1314,14 @@ class LibraryRepository {
     }
     try {
       final db = await _openBook(book);
+      if (book.key == 'sahifa_fatimiyya') {
+        final rows = await db.rawQuery('SELECT scope, text FROM credits ORDER BY scope');
+        return [for (final row in rows) (
+          name: (row['scope'] ?? '').toString(),
+          url: '',
+          notes: (row['text'] ?? '').toString(),
+        )];
+      }
       final rows = await db.rawQuery(
         'SELECT name, COALESCE(url, \'\') AS url, COALESCE(notes, \'\') AS notes '
         'FROM sources ORDER BY id',
@@ -1386,6 +1418,20 @@ class LibraryRepository {
     final db = await _openBook(book);
     if (book.source == CorpusSource.encyclopedia) {
       return _encyclopediaArticlePassages(db, sectionId);
+    }
+    if (book.key == 'sahifa_fatimiyya') {
+      final rows = await db.rawQuery('''
+        SELECT CASE WHEN s.seq = 1 THEN d.id ELSE d.id * 10000 + s.seq - 1 END AS record_id,
+               d.id AS section_id, s.arabic AS arabic, s.translation_ur AS urdu,
+               d.title_ur AS section_title, c.title_ur AS chapter_title,
+               CASE WHEN s.seq = 1 THEN COALESCE(d.context_ur, '') ELSE '' END AS commentary,
+               d.source_page AS source_url, 'دعا ' || d.sort_order AS locator,
+               1 AS container_type, d.id AS container_id
+        FROM segments s JOIN duas d ON d.id = s.dua_id
+        JOIN chapters c ON c.id = d.chapter_id
+        WHERE d.id = ? ORDER BY s.seq
+      ''', [sectionId]);
+      return rows.map(Passage.fromMap).toList();
     }
     if (book.source == CorpusSource.sahifa || book.source == CorpusSource.fatwa || book.key == 'uyun') {
       final rows = await db.rawQuery('SELECT * FROM (${_extraQuery(book)}) WHERE section_id = ? ORDER BY record_id', [sectionId]);
@@ -2422,6 +2468,14 @@ class LibraryRepository {
 
   Future<Passage?> getPassageById(BookDefinition book, int recordId) async {
     final db = await _openBook(book);
+    if (book.key == 'sahifa_fatimiyya') {
+      final duaId = recordId > 10000 ? recordId ~/ 10000 : recordId;
+      final passages = await getSectionPassages(book, duaId);
+      for (final passage in passages) {
+        if (passage.recordId == recordId) return passage;
+      }
+      return null;
+    }
     switch (book.source) {
       case CorpusSource.sahifa:
       case CorpusSource.fatwa:

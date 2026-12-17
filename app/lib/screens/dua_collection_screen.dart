@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
+import '../widgets/sky_card_theme.dart';
 import '../library_repository.dart';
 import '../models.dart';
 import '../text_utils.dart';
@@ -969,7 +970,9 @@ class _DuaBookTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
+
+  Widget _buildWithSky(BuildContext context, Color skyColor) {
     final installed = library.isInstalled(book);
     return Card(
       margin: EdgeInsets.zero,
@@ -989,8 +992,8 @@ class _DuaBookTile extends StatelessWidget {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: <Color>[
-                cover.start.withValues(alpha: dark ? 0.78 : 0.90),
-                cover.end.withValues(alpha: dark ? 0.90 : 0.96),
+                Color.lerp(skyColor, Colors.white, 0.12)!,
+                Color.lerp(skyColor, Colors.black, 0.38)!,
               ],
             ),
           ),
@@ -1126,7 +1129,7 @@ _DuaCover _duaCoverFor(String key) => switch (key) {
           arabicTitle: 'الصحيفة الفاطمية',
           attribution: 'حضرت فاطمہ زہرا (س)',
           unitLabel: 'دعائیں',
-          fallbackCount: '۷۲ دعائیں',
+          fallbackCount: '۶۵ دعائیں',
         ),
       'sahifa_baqariyya' => const _DuaCover(
           start: Color(0xFF8C5B19),

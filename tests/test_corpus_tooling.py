@@ -105,7 +105,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(totals["balagha_paragraphs"], 3742)
         self.assertEqual(totals["sahifa_rows"], 2103)
         self.assertEqual(totals["sahifa_alawiyya_duas"], 160)
-        self.assertEqual(totals["sahifa_collection_duas"], 312)
+        self.assertEqual(totals["sahifa_collection_duas"], 305)
         self.assertEqual(totals["encyclopedia_articles"], 3894)
 
     def test_asset_names_match_what_the_app_requests(self):
@@ -142,6 +142,7 @@ class ManifestTests(unittest.TestCase):
         app_assets = ROOT / "app" / "assets" / "databases"
         by_name = {entry["name"]: entry for entry in self.manifest["databases"]}
         for name in (
+            "quran.db",
             "mafatihdb-v4.db",
             "Sahifa_Sajjadiyya_full_runtime.sqlite3",
             "Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite",
@@ -168,7 +169,7 @@ class ManifestTests(unittest.TestCase):
         )
         self.assertIsNotNone(block_match, "_bundledDatabaseUpdates missing in library_repository.dart")
         pairs = re.findall(r"'([^']+)'\s*:\s*'([0-9a-f]{64})'", block_match.group(1))
-        self.assertEqual(len(pairs), 8, f"Expected 8 bundled DB updates, got {pairs}")
+        self.assertEqual(len(pairs), 9, f"Expected 9 bundled DB updates, got {pairs}")
         by_name = {entry["name"]: entry for entry in self.manifest["databases"]}
         app_assets = ROOT / "app" / "assets" / "databases"
         for name, dart_hash in pairs:

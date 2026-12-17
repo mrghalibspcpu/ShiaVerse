@@ -296,7 +296,7 @@ void main() {
       for (final sahifa in duaCollectionBooks.skip(1)) {
         expect(sahifa.source, CorpusSource.sahifa);
       }
-      expect(kDuaCollectionTitle, 'مفاتیح الجنان و صحائف');
+      expect(kDuaCollectionTitle, 'مفاتیح الجنان و صحائف اہل بیت (ع)');
     });
 
     test('none of the seven dua books also gets a card of its own', () {

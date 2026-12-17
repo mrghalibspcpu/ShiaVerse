@@ -230,7 +230,7 @@ class _EncyclopediaShelfCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'اردو ویکی شیعہ سے ماخوذ ۳,۸۹۴ جامع مضامین، ۲۷,۷۵۱ حصے، ۸۷,۵۱۵ حوالہ جات، '
-                  '۱۴,۶۱۷ متبادل نام اور ۲۹ منتخب موضوعاتی فہرستیں — مکمل آف لائن مطالعہ۔',
+                  'ہزاروں مضامین اور متبادل نام — مکمل آف لائن مطالعہ۔',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
                     fontFamily: kUrduFont,
@@ -307,7 +307,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
       ({
         ({int articles, int sections, int references}) stats,
         List<Map<String, Object?>> imams,
-        List<Map<String, Object?>> topics,
         List<Map<String, Object?>> chapters,
       })> _data;
 
@@ -315,7 +314,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
   bool _searching = false;
   bool _searchingFullText = false;
   bool _fullTextLoaded = false;
-  bool _showAllTopics = false;
   List<Map<String, Object?>> _titleHits = const [];
   List<SearchHit> _sectionHits = const [];
   int _sectionTotal = 0;
@@ -344,28 +342,24 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
       ({
         ({int articles, int sections, int references}) stats,
         List<Map<String, Object?>> imams,
-        List<Map<String, Object?>> topics,
         List<Map<String, Object?>> chapters,
       })> _load() async {
     if (!widget.library.isInstalled(widget.book)) {
       return (
         stats: (articles: 0, sections: 0, references: 0),
         imams: const <Map<String, Object?>>[],
-        topics: const <Map<String, Object?>>[],
         chapters: const <Map<String, Object?>>[],
       );
     }
     final results = await Future.wait<Object>(<Future<Object>>[
       widget.library.encyclopediaStats(),
       widget.library.getEncyclopediaImams(),
-      widget.library.getEncyclopediaTopics(),
       widget.library.getChapters(widget.book),
     ]);
     return (
       stats: results[0] as ({int articles, int sections, int references}),
       imams: results[1] as List<Map<String, Object?>>,
-      topics: results[2] as List<Map<String, Object?>>,
-      chapters: results[3] as List<Map<String, Object?>>,
+      chapters: results[2] as List<Map<String, Object?>>,
     );
   }
 
@@ -449,22 +443,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
     );
   }
 
-  void _openTopic(int topicId, String title, int count) {
-    unawaited(
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(
-            builder: (_) => EncyclopediaTopicArticlesScreen(
-              library: widget.library,
-              book: widget.book,
-              topicId: topicId,
-              topicTitle: title,
-              articleCount: count,
-            ),
-          ))
-          .then((_) => _refresh()),
-    );
-  }
-
   void _openChapter(int cid, String title) {
     unawaited(
       Navigator.of(context)
@@ -505,8 +483,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
                     return ErrorPanel(error: snapshot.error.toString());
                   }
                   final data = snapshot.data!;
-                  final topics = data.topics;
-                  final visibleTopics = _showAllTopics ? topics : topics.take(12).toList();
                   final chapters = data.chapters;
 
                   return ListView(
@@ -586,42 +562,6 @@ class _EncyclopediaBrowseScreenState extends State<EncyclopediaBrowseScreen> {
                                 );
                               },
                             ),
-                          ),
-                        ],
-                        if (topics.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 22),
-                          _SectionHeader(
-                            icon: Icons.local_offer_rounded,
-                            title: 'منتخب موضوعات',
-                            badge: '${arabicNumerals(topics.length)} موضوع',
-                            actionLabel: topics.length > 12
-                                ? (_showAllTopics ? 'مختصر کریں' : 'تمام دیکھیں')
-                                : null,
-                            onAction: topics.length > 12
-                                ? () => setState(() => _showAllTopics = !_showAllTopics)
-                                : null,
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: <Widget>[
-                              for (final row in visibleTopics)
-                                _TopicChip(
-                                  title: (row['title'] ?? '').toString(),
-                                  count: _asInt(row['related']) ?? 0,
-                                  dark: dark,
-                                  onTap: () {
-                                    final id = _asInt(row['id']);
-                                    if (id == null) return;
-                                    _openTopic(
-                                      id,
-                                      (row['title'] ?? '').toString(),
-                                      _asInt(row['related']) ?? 0,
-                                    );
-                                  },
-                                ),
-                            ],
                           ),
                         ],
                         if (chapters.isNotEmpty) ...<Widget>[
@@ -1495,74 +1435,6 @@ class _ImamCard extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TopicChip extends StatelessWidget {
-  const _TopicChip({
-    required this.title,
-    required this.count,
-    required this.dark,
-    required this.onTap,
-  });
-
-  final String title;
-  final int count;
-  final bool dark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: dark
-          ? scheme.surfaceContainerHigh
-          : scheme.primary.withValues(alpha: 0.06),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: (dark ? kGold : scheme.primary).withValues(alpha: dark ? 0.34 : 0.24),
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: kUrduFont,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
-                ),
-              ),
-              if (count > 0) ...<Widget>[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: (dark ? kGold : scheme.primary).withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    arabicNumerals(count),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: dark ? const Color(0xFFF6DC9B) : scheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ],
           ),
         ),
       ),

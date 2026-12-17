@@ -506,7 +506,7 @@ class _BrandPlate extends StatelessWidget {
           // The wordmark lies along the hypotenuse, at the angle of the plate.
           final angle = math.atan2(size.height, size.width);
           final blockWidth = size.width * 0.52;
-          const blockHeight = 48.0;
+          const blockHeight = 60.0;
           return Stack(
             clipBehavior: Clip.none,
             children: <Widget>[
@@ -535,10 +535,20 @@ class _BrandPlate extends StatelessWidget {
                         ),
                         SizedBox(height: 3),
                         Text(
-                          'by ShiaVerse',
+                          'by',
                           style: TextStyle(
                             fontFamily: 'sans-serif',
                             fontSize: 11.5,
+                            letterSpacing: 1.1,
+                            color: Color(0xCCFFFFFF),
+                          ),
+                        ),
+                        Text(
+                          'ShiaVerse',
+                          style: TextStyle(
+                            fontFamily: 'serif',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 1.1,
                             color: Color(0xCCFFFFFF),
                           ),

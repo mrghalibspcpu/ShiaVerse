@@ -14,7 +14,7 @@
     "balagha_paragraphs": 3742,
     "sahifa_rows": 2103,
     "sahifa_alawiyya_duas": 160,
-    "sahifa_collection_duas": 312,
+    "sahifa_collection_duas": 305,
     "encyclopedia_articles": 3894,
     "fatwa_answers": 9723,
     "balagha_sections": 810
@@ -263,8 +263,8 @@
       "title_urdu": "قرآنِ کریم",
       "title_latin": "Al-Quran al-Karim",
       "record_label": "آیت",
-      "size_bytes": 11702272,
-      "sha256": "37d2a411a8c51bbf6bd4a5443adfa5e8cbba04a8541ab46a048db1d1ed19c13d",
+      "size_bytes": 27379712,
+      "sha256": "add5578f676844c558efc12da40c920120d913ffff2a8af9310a5ef415aa8e3c",
       "records": {
         "Quran": 6236,
         "ChapterProperty": 114
@@ -305,11 +305,13 @@
       "title_urdu": "صحیفہ فاطمیہ",
       "title_latin": "Sahifa Fatimiyya",
       "record_label": "دعا",
-      "size_bytes": 167936,
-      "sha256": "d8b48c9bacdb51fd3f67b0ff76368ae1b525cde009e1ae7175a5f54cbc1911ea",
+      "size_bytes": 1564672,
+      "sha256": "c589f1d30e59982e781ffb05be821610acb94256fb33124e607d674d48fadcb9",
       "records": {
-        "duas": 72,
-        "sources": 4
+        "duas": 65,
+        "chapters": 12,
+        "segments": 1479,
+        "credits": 6
       }
     },
     {

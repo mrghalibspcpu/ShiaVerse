@@ -9,6 +9,7 @@ assets/databases/*.sqlite
 assets/databases/*.sqlite3
 # Hash-pinned replacements bundled so existing installs have Mafatih,
 # all six Sahifas, and Uyun Akhbar al-Rida immediately offline.
+!app/assets/databases/quran.db
 !app/assets/databases/mafatihdb-v4.db
 !app/assets/databases/Sahifa_Sajjadiyya_full_runtime.sqlite3
 !app/assets/databases/Sahifa_Alawiyya_Urdu_Honorifics_Final.sqlite

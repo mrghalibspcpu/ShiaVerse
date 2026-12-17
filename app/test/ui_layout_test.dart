@@ -17,6 +17,7 @@ import 'package:shiaverse/screens/islamic_calendar_screen.dart';
 import 'package:shiaverse/screens/library_screen.dart';
 import 'package:shiaverse/screens/crescent_screen.dart';
 import 'package:shiaverse/screens/duas_screen.dart';
+import 'package:shiaverse/screens/dua_collection_screen.dart';
 import 'package:shiaverse/screens/balagha_screen.dart';
 import 'package:shiaverse/widgets/reader_chrome.dart';
 import 'package:shiaverse/widgets/reader_kit.dart';
@@ -218,7 +219,7 @@ void main() {
       expect(find.text('ترجمہ و تفسیر کے ساتھ'), findsOneWidget);
       expect(find.text('۱۱ کتبِ احادیث'), findsOneWidget);
       expect(find.text('مکمل'), findsNothing);
-      expect(find.text('مفاتیح الجنان و صحائف'), findsOneWidget);
+      expect(find.text('مفاتیح الجنان\nو صحائف اہل بیت (ع)'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);
       expect(find.text('اثنا عشری انسائکلوپیڈیا'), findsOneWidget);
       expect(find.text('4000 کے قریب مضامین پر مشتمل'), findsOneWidget);
@@ -277,8 +278,7 @@ void main() {
     await finish(tester, prayer, tasbeeh);
   });
 
-  testWidgets('tapping مفاتیح الجنان و صحائف opens the frosted-glass modal with all 7 books',
-      (tester) async {
+  testWidgets('dua collection opens as a full screen', (tester) async {
     phone(tester);
     final (prayer, tasbeeh) = await controllersAt(tester, localTime(20, 15));
     await tester.pumpWidget(host(prayer, tasbeeh, homeScreen(), dark: true));
@@ -286,20 +286,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('home-section-duas')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.byKey(const ValueKey<String>('dua-glass-modal')), findsOneWidget);
-    expect(find.text('مفاتیح الجنان'), findsOneWidget);
-    expect(find.text('صحیفہ سجادیہ'), findsOneWidget);
-    expect(find.text('صحیفہ علویہ'), findsOneWidget);
-    expect(find.text('صحیفہ فاطمیہ'), findsOneWidget);
-    expect(find.text('صحیفہ باقریہ'), findsOneWidget);
-    expect(find.text('صحیفہ رضویہ'), findsOneWidget);
-    expect(find.text('صحیفہ مہدیہ'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await shoot(tester, 'dua-glass-modal');
-    await tester.tap(find.byKey(const ValueKey<String>('dua-glass-close')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(DuaCollectionScreen), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('dua-glass-modal')), findsNothing);
+    expect(find.text('مفاتیح الجنان'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await finish(tester, prayer, tasbeeh);
   });
 

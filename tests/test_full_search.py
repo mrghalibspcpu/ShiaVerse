@@ -10,7 +10,7 @@ from prepare_databases import collect_databases
 from verify_client_sql import extract_query
 
 STRUCTURED_SAHIFAS = {
-    'sahifa_fatimiyya': 72,
+    'sahifa_fatimiyya': 65,
     'sahifa_baqariyya': 52,
     'sahifa_razaviyya': 128,
     'sahifa_mahdiyya': 60,
@@ -27,6 +27,7 @@ class FullSearchCoverageTests(unittest.TestCase):
             'sahifa': 'SELECT d.ID AS record_id, d.t_id * 10000',
             'sahifa_alawiyya': "'صحیفہ علویہ' AS chapter_title",
             'sahifa_structured': "COALESCE(d.occasion_or_purpose, '') AS commentary",
+            'sahifa_fatimiyya': 'd.arabic_full AS arabic, d.translation_ur_full AS urdu',
             'uyun': "CASE WHEN d.\"ماخذ_کا_عنوان\" LIKE 'جلد 2%' THEN 'جلد ۲'",
             'fatwa': 'SELECT q.rowid AS record_id, q.category_id AS section_id',
             'encyclopedia': 'FROM sections AS s JOIN articles AS a ON a.id = s.article_id\n          ORDER BY s.article_id, s.ordinal',
@@ -35,7 +36,9 @@ class FullSearchCoverageTests(unittest.TestCase):
             self.assertEqual(len(collected), 23)
             for spec, path in collected:
                 with self.subTest(book=spec.key), sqlite3.connect(path) as db:
-                    if spec.key in STRUCTURED_SAHIFAS:
+                    if spec.key == 'sahifa_fatimiyya':
+                        frag_key = spec.key
+                    elif spec.key in STRUCTURED_SAHIFAS:
                         frag_key = 'sahifa_structured'
                     elif spec.key in {'sahifa_alawiyya', 'uyun'}:
                         frag_key = spec.key
