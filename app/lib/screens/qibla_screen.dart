@@ -676,7 +676,7 @@ class _CompassRosePainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: kUrduFont,
+          fontFamily: urduFont.value,
           fontSize: fontSize,
           fontWeight: fontWeight,
           color: color,

@@ -252,8 +252,8 @@ class _BookCard extends StatelessWidget {
                       textDirection: TextDirection.rtl,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: kUrduFont,
+                      style: TextStyle(
+                        fontFamily: urduFont.value,
                         height: 1.55,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -471,7 +471,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
             TextButton.icon(
               onPressed: () => unawaited(_showSourcesSheet()),
               icon: const Icon(Icons.menu_book_outlined, size: 17),
-              label: const Text('مصادر', style: TextStyle(fontFamily: kUrduFont, fontSize: 14)),
+              label: Text('مصادر', style: TextStyle(fontFamily: urduFont.value, fontSize: 14)),
             ),
         ],
       ),
@@ -578,7 +578,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
                     decoration: InputDecoration(
                       hintText:
                           '${arabicNumerals(allChapters.length)} دعاؤں میں عنوان یا موضوع تلاش کریں…',
-                      hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
+                      hintStyle: TextStyle(fontFamily: urduFont.value, fontSize: 14),
                       prefixIcon: Icon(Icons.search_rounded, size: 20, color: accent),
                       suffixIcon: _needle.isEmpty
                           ? null
@@ -608,7 +608,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
                         return ChoiceChip(
                           label: Text(
                             label,
-                            style: const TextStyle(fontFamily: kUrduFont, fontSize: 12.5),
+                            style: TextStyle(fontFamily: urduFont.value, fontSize: 12.5),
                           ),
                           selected: selected,
                           onSelected: (_) => setState(() {
@@ -672,7 +672,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
                                       child: Text(
                                         group,
                                         style: TextStyle(
-                                          fontFamily: kUrduFont,
+                                          fontFamily: urduFont.value,
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: dark
@@ -713,7 +713,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
                                             locator,
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                              fontFamily: kUrduFont,
+                                              fontFamily: urduFont.value,
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
                                               color: dark ? Colors.white : accent,
@@ -736,7 +736,7 @@ class _ChapterListScreenState extends State<ChapterListScreen> {
                                                   maxLines: 2,
                                                   overflow: TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontFamily: kUrduFont,
+                                                    fontFamily: urduFont.value,
                                                     fontSize: 12.5,
                                                     height: 1.35,
                                                     color: scheme.onSurfaceVariant,
@@ -892,7 +892,9 @@ class _SectionListScreenState extends State<SectionListScreen> {
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       leading: isEncyclopedia
-                          ? CircleAvatar(child: Text(arabicNumerals(allSections.indexOf(row) + 1)))
+                          ? CircleAvatar(child: Text('${allSections.indexOf(row) + 1}',
+                              key: ValueKey<String>('encyclopedia-number-$secid'),
+                              style: const TextStyle(fontFamily: kDigitFont, fontSize: 14, fontWeight: FontWeight.bold)))
                           : const Icon(Icons.article_outlined),
                       title: JustifiedText(
                         title,
@@ -913,7 +915,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textDirection: TextDirection.rtl,
                                 style: TextStyle(
-                                  fontFamily: kUrduFont,
+                                  fontFamily: urduFont.value,
                                   fontSize: 12.5,
                                   height: 1.4,
                                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -981,7 +983,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                   },
                   decoration: InputDecoration(
                     hintText: 'عنوان تلاش کریں یا نمبر لکھ کر جائیں…',
-                    hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
+                    hintStyle: TextStyle(fontFamily: urduFont.value, fontSize: 14),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: numericNeedle != null
                         ? IconButton(
@@ -1000,42 +1002,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                   ),
                 ),
               ),
-              Expanded(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: buildList()),
-                    if (sections.isNotEmpty)
-                      SizedBox(
-                        width: 48,
-                        child: Column(
-                          children: <Widget>[
-                            IconButton(
-                              key: const ValueKey<String>('encyclopedia-start'),
-                              tooltip: 'فہرست کے آغاز پر جائیں',
-                              icon: const Icon(Icons.keyboard_double_arrow_up_rounded),
-                              onPressed: () {
-                                if (_sectionScroll.isAttached) {
-                                  _sectionScroll.jumpTo(index: 0);
-                                }
-                              },
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              key: const ValueKey<String>('encyclopedia-end'),
-                              tooltip: 'فہرست کے اختتام پر جائیں',
-                              icon: const Icon(Icons.keyboard_double_arrow_down_rounded),
-                              onPressed: () {
-                                if (_sectionScroll.isAttached) {
-                                  _sectionScroll.jumpTo(index: sections.length - 1);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              Expanded(child: buildList()),
             ],
           );
         },

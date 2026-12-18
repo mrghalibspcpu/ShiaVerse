@@ -54,7 +54,7 @@ const Set<String> _structuredSahifaKeys = <String>{
 /// next startup before any reader opens it.
 const Map<String, String> _bundledDatabaseUpdates = <String, String>{
   'quran.db': 'add5578f676844c558efc12da40c920120d913ffff2a8af9310a5ef415aa8e3c',
-  'athna_ashri_encyclopedia.db': '20c27378731fed23d8e2e4b91f1dee65087992ea0f945aa6bdc987b4bfb4e121',
+  'athna_ashri_encyclopedia.db': 'f934d8a7bdb70e9fa3de450c383c7fc88887fb446a8b0248102d084304e8a9e3',
   'mafatihdb-v4.db': 'cc01c16db7652df6b00997c1ab7eebba354733c75334a2fc8d795702afc4c182',
   'Sahifa_Sajjadiyya_full_runtime.sqlite3':
       'ad65542a5d430be203500464355d67148b774632cd12b8918808998724fc4f05',

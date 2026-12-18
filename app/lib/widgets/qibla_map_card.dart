@@ -219,7 +219,7 @@ class _QiblaDiagramPainter extends CustomPainter {
         text: TextSpan(
           text: label,
           style: TextStyle(
-            fontFamily: kUrduFont,
+            fontFamily: urduFont.value,
             fontSize: size,
             fontWeight: FontWeight.w800,
             color: ink,
@@ -330,7 +330,7 @@ class _QiblaDiagramPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: kUrduFont,
+          fontFamily: urduFont.value,
           fontSize: small ? 10 : 11.5,
           fontWeight: FontWeight.w800,
           color: foreground,

@@ -61,7 +61,7 @@ void main() {
     }
 
     await load(kUrduFont, 'assets/fonts/JameelNooriNastaleeq.ttf');
-    await load(kGulzarFont, 'assets/fonts/Gulzar-Regular.ttf');
+    await load(kMehrFont, 'assets/fonts/MehrNastaliq.ttf');
     await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
     // The phone's sans face is not available in tests; Amiri's Latin digits
     // have about the same width.
@@ -312,9 +312,9 @@ void main() {
       JustifiedText('اردو نمونہ'), JustifiedText('عربی نمونہ', arabic: true),
     ])));
     expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kUrduFont);
-    urduFont.value = kGulzarFont;
+    urduFont.value = kMehrFont;
     await tester.pump();
-    expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kGulzarFont);
+    expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kMehrFont);
     expect(tester.widget<Text>(find.text('عربی نمونہ')).style!.fontFamily, kArabicFont);
   });
 
@@ -331,6 +331,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('مضمون ۱'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey<String>('encyclopedia-number-1'))).data, '1');
     await tester.enterText(find.byType(TextField), '۲۰');
     await tester.pump();
     await tester.tap(find.byTooltip('نمبر پر جائیں'));
@@ -338,14 +339,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('مضمون ۲۰'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('encyclopedia-scrollbar')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey<String>('encyclopedia-start')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('مضمون ۱'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('encyclopedia-end')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('مضمون ۳۰'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('encyclopedia-start')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('encyclopedia-end')), findsNothing);
+    expect(tester.widget<Text>(find.byKey(const ValueKey<String>('encyclopedia-number-20'))).data, '20');
     expect(tester.takeException(), isNull);
     await finish(tester, prayer, tasbeeh);
   });

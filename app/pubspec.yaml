@@ -3,7 +3,7 @@ publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
 # 1.32.2 release (10049) so this APK installs as an update without uninstalling.
-version: 1.33.4+10054
+version: 1.33.5+10055
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -71,7 +71,7 @@ flutter:
     # Transparent, isolated Kaaba for the live compass's bearing marker.
     - assets/images/kaaba_icon.png
     - assets/images/kaaba_center.png
-    - assets/fonts/Gulzar-OFL.txt
+    - assets/fonts/MehrNastaliq-LICENSE.txt
     - assets/audio/
     - assets/recitation/sadae_quran.html
     # The four skies behind the prayer card (dawn, midday, evening, night),
@@ -102,9 +102,9 @@ flutter:
     - family: AlQalamQuranMajeedWeb
       fonts:
         - asset: assets/fonts/AlQalamQuranMajeedWeb.ttf
-    - family: Gulzar
+    - family: MehrNastaliq
       fonts:
-        - asset: assets/fonts/Gulzar-Regular.ttf
+        - asset: assets/fonts/MehrNastaliq.ttf
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-Regular.ttf

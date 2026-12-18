@@ -213,11 +213,11 @@ class _EncyclopediaShelfCard extends StatelessWidget {
                               color: Colors.white,
                             ),
                           ),
-                          const Text(
+                          Text(
                             '۳۰۰۰ سے زائد مضامین پر مشتمل',
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
-                              fontFamily: kUrduFont,
+                              fontFamily: urduFont.value,
                               fontSize: 13.5,
                               color: Color(0xFFF6DC9B),
                             ),
@@ -233,7 +233,7 @@ class _EncyclopediaShelfCard extends StatelessWidget {
                   'ہزاروں مضامین اور متبادل نام — مکمل آف لائن مطالعہ۔',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                    fontFamily: kUrduFont,
+                    fontFamily: urduFont.value,
                     fontSize: 14,
                     height: 1.55,
                     color: Colors.white.withValues(alpha: 0.88),
@@ -251,7 +251,7 @@ class _EncyclopediaShelfCard extends StatelessWidget {
                       icon: Icon(installed ? Icons.menu_book_rounded : Icons.download_rounded),
                       label: Text(
                         installed ? 'انسائکلوپیڈیا کھولیں' : 'ڈاؤن لوڈ کریں (~18 MB)',
-                        style: const TextStyle(fontFamily: kUrduFont, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontFamily: urduFont.value, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const Spacer(),
@@ -662,22 +662,22 @@ class _NotInstalledView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'اثنا عشری انسائکلوپیڈیا',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 '۳۰۰۰ سے زائد مضامین پر مشتمل',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 15,
                   color: Color(0xFFF6DC9B),
                 ),
@@ -688,7 +688,7 @@ class _NotInstalledView extends StatelessWidget {
                 '۱۲ ائمہؑ کی سوانح اور ۸۷,۵۱۵ اصل حوالہ جات۔ ڈاؤن لوڈ حجم تقریباً ۱۸ MB ہے۔',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 14.5,
                   height: 1.6,
                   color: Colors.white.withValues(alpha: 0.88),
@@ -704,10 +704,10 @@ class _NotInstalledView extends StatelessWidget {
                 ),
                 onPressed: onDownload,
                 icon: const Icon(Icons.download_rounded),
-                label: const Text(
+                label: Text(
                   'انسائکلوپیڈیا ڈاؤن لوڈ کریں (~18 MB)',
                   style: TextStyle(
-                    fontFamily: kUrduFont,
+                    fontFamily: urduFont.value,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -777,10 +777,10 @@ class _HeroBanner extends StatelessWidget {
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(color: const Color(0xFFF6DC9B).withValues(alpha: 0.5)),
                       ),
-                      child: const Text(
+                      child: Text(
                         'اردو ویکی شیعہ • CC BY-SA 4.0',
                         style: TextStyle(
-                          fontFamily: kUrduFont,
+                          fontFamily: urduFont.value,
                           fontSize: 11.5,
                           color: Color(0xFFFFEAB5),
                         ),
@@ -791,10 +791,10 @@ class _HeroBanner extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'اثنا عشری انسائکلوپیڈیا',
                   style: TextStyle(
-                    fontFamily: kUrduFont,
+                    fontFamily: urduFont.value,
                     fontSize: 25,
                     height: 1.2,
                     fontWeight: FontWeight.w700,
@@ -805,7 +805,7 @@ class _HeroBanner extends StatelessWidget {
                 Text(
                   '۳۰۰۰ سے زائد مضامین پر مشتمل — مکمل آف لائن اور اصل حوالہ جات کے ساتھ',
                   style: TextStyle(
-                    fontFamily: kUrduFont,
+                    fontFamily: urduFont.value,
                     fontSize: 13.5,
                     height: 1.35,
                     color: Colors.white.withValues(alpha: 0.84),
@@ -868,7 +868,7 @@ class _StatCell extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontFamily: kUrduFont,
+              fontFamily: urduFont.value,
               fontSize: 11.5,
               height: 1.2,
               color: Colors.white.withValues(alpha: 0.82),
@@ -932,7 +932,7 @@ class _SearchBox extends StatelessWidget {
         textInputAction: TextInputAction.search,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        style: const TextStyle(fontFamily: kUrduFont, fontSize: 16),
+        style: TextStyle(fontFamily: urduFont.value, fontSize: 16),
         decoration: InputDecoration(
           filled: false,
           border: InputBorder.none,
@@ -940,7 +940,7 @@ class _SearchBox extends StatelessWidget {
               ? '${_formatCount(articleCount)} مضامین اور متبادل ناموں میں تلاش کریں…'
               : 'مضامین میں تلاش کریں…',
           hintStyle: TextStyle(
-            fontFamily: kUrduFont,
+            fontFamily: urduFont.value,
             fontSize: 14.5,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
           ),
@@ -1003,7 +1003,7 @@ class _SearchResultsView extends StatelessWidget {
                     ? 'عنوان یا متبادل نام میں کوئی مضمون نہیں ملا'
                     : '${arabicNumerals(titleHits.length)} متعلقہ مضامین',
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: scheme.onSurfaceVariant,
@@ -1014,9 +1014,9 @@ class _SearchResultsView extends StatelessWidget {
               TextButton.icon(
                 onPressed: onSearchFullText,
                 icon: const Icon(Icons.manage_search_rounded, size: 18),
-                label: const Text(
+                label: Text(
                   'مکمل متن میں تلاش',
-                  style: TextStyle(fontFamily: kUrduFont, fontSize: 13.5),
+                  style: TextStyle(fontFamily: urduFont.value, fontSize: 13.5),
                 ),
               ),
           ],
@@ -1052,7 +1052,7 @@ class _SearchResultsView extends StatelessWidget {
                 ? 'مکمل متن میں مزید نتائج نہیں ملے۔'
                 : 'مکمل متن میں ${arabicNumerals(sectionTotal)} حصے ملے:',
             style: TextStyle(
-              fontFamily: kUrduFont,
+              fontFamily: urduFont.value,
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
               color: scheme.primary,
@@ -1079,7 +1079,7 @@ class _SearchResultsView extends StatelessWidget {
                       Text(
                         hit.passage.locator,
                         style: TextStyle(
-                          fontFamily: kUrduFont,
+                          fontFamily: urduFont.value,
                           fontSize: 12,
                           color: dark ? kGold : scheme.primary,
                         ),
@@ -1089,7 +1089,7 @@ class _SearchResultsView extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: kUrduFont,
+                        fontFamily: urduFont.value,
                         fontSize: 13,
                         height: 1.45,
                         color: scheme.onSurfaceVariant,
@@ -1168,8 +1168,8 @@ class _ArticleResultCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontFamily: kUrduFont,
+                      style: TextStyle(
+                        fontFamily: urduFont.value,
                         fontSize: 18,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
@@ -1188,7 +1188,7 @@ class _ArticleResultCard extends StatelessWidget {
                           child: Text(
                             'معروف بہ: $matchedAlias',
                             style: TextStyle(
-                              fontFamily: kUrduFont,
+                              fontFamily: urduFont.value,
                               fontSize: 11.5,
                               color: dark ? const Color(0xFFF6DC9B) : const Color(0xFF7B5610),
                             ),
@@ -1203,7 +1203,7 @@ class _ArticleResultCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: kUrduFont,
+                          fontFamily: urduFont.value,
                           fontSize: 13.5,
                           height: 1.45,
                           color: scheme.onSurfaceVariant,
@@ -1226,7 +1226,7 @@ class _ArticleResultCard extends StatelessWidget {
                             child: Text(
                               groupTitle,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 fontSize: 11.5,
                                 color: dark ? const Color(0xFF9ED8C5) : scheme.primary,
                               ),
@@ -1235,7 +1235,7 @@ class _ArticleResultCard extends StatelessWidget {
                         Text(
                           '${partCount > 0 ? '${arabicNumerals(partCount)} حصے • ' : ''}تقریباً ${arabicNumerals(minutes)} منٹ',
                           style: TextStyle(
-                            fontFamily: kUrduFont,
+                            fontFamily: urduFont.value,
                             fontSize: 11.5,
                             color: scheme.onSurfaceVariant.withValues(alpha: 0.82),
                           ),
@@ -1288,8 +1288,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: kUrduFont,
+            style: TextStyle(
+              fontFamily: urduFont.value,
               fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
@@ -1304,7 +1304,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             badge,
             style: TextStyle(
-              fontFamily: kUrduFont,
+              fontFamily: urduFont.value,
               fontSize: 11.5,
               color: dark ? const Color(0xFFF6DC9B) : scheme.primary,
             ),
@@ -1390,8 +1390,8 @@ class _ImamCard extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: kUrduFont,
+                    style: TextStyle(
+                      fontFamily: urduFont.value,
                       fontSize: 15.5,
                       height: 1.2,
                       fontWeight: FontWeight.w700,
@@ -1404,7 +1404,7 @@ class _ImamCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: kUrduFont,
+                      fontFamily: urduFont.value,
                       fontSize: 11,
                       color: const Color(0xFFF6DC9B).withValues(alpha: 0.85),
                     ),
@@ -1497,8 +1497,8 @@ class _ChapterTile extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: kUrduFont,
+                  style: TextStyle(
+                    fontFamily: urduFont.value,
                     fontSize: 16,
                     height: 1.25,
                     fontWeight: FontWeight.w700,
@@ -1508,7 +1508,7 @@ class _ChapterTile extends StatelessWidget {
                 Text(
                   '${arabicNumerals(count)} مضامین',
                   style: TextStyle(
-                    fontFamily: kUrduFont,
+                    fontFamily: urduFont.value,
                     fontSize: 11.5,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -1582,12 +1582,12 @@ class _EncyclopediaTopicArticlesScreenState extends State<EncyclopediaTopicArtic
                 widget.topicTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamily: kUrduFont, fontSize: 19),
+                style: TextStyle(fontFamily: urduFont.value, fontSize: 19),
               ),
               Text(
                 '${arabicNumerals(widget.articleCount)} متعلقہ مضامین',
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 12,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -1624,7 +1624,7 @@ class _EncyclopediaTopicArticlesScreenState extends State<EncyclopediaTopicArtic
                     onChanged: (v) => setState(() => _needle = v.trim()),
                     decoration: InputDecoration(
                       hintText: 'اس موضوع میں فلٹر کریں…',
-                      hintStyle: const TextStyle(fontFamily: kUrduFont, fontSize: 14),
+                      hintStyle: TextStyle(fontFamily: urduFont.value, fontSize: 14),
                       prefixIcon: const Icon(Icons.filter_list_rounded, size: 20),
                       suffixIcon: _needle.isEmpty
                           ? null

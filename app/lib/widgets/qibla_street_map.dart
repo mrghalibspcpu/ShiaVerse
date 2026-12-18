@@ -609,7 +609,7 @@ class _QiblaMapOverlayPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: kUrduFont,
+          fontFamily: urduFont.value,
           fontSize: small ? 10 : 11.5,
           fontWeight: FontWeight.w800,
           color: foreground,
@@ -636,7 +636,7 @@ class _QiblaMapOverlayPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(fontFamily: kUrduFont, fontSize: size, fontWeight: weight, color: color),
+        style: TextStyle(fontFamily: urduFont.value, fontSize: size, fontWeight: weight, color: color),
       ),
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.center,

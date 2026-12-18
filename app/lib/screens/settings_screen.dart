@@ -297,7 +297,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (context, family, _) => SegmentedButton<String>(
                     segments: const <ButtonSegment<String>>[
                       ButtonSegment(value: kUrduFont, label: Text('جمیل نوری')),
-                      ButtonSegment(value: kGulzarFont, label: Text('گلزار')),
+                      ButtonSegment(value: kMehrFont, label: Text('مہر نستعلیق')),
                     ],
                     selected: <String>{family},
                     onSelectionChanged: (choice) => unawaited(_saveUrduFont(choice.first)),

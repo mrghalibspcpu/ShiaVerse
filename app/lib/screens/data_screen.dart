@@ -384,7 +384,7 @@ class _PackageTile extends StatelessWidget {
                           'نیا ویکی شیعہ ایڈیشن (3,894 مضامین) • ڈاؤن لوڈ: ~18 MB',
                           textDirection: TextDirection.rtl,
                           style: TextStyle(
-                            fontFamily: kUrduFont,
+                            fontFamily: urduFont.value,
                             fontSize: 12,
                             color: Theme.of(context).colorScheme.primary,
                           ),

@@ -332,7 +332,7 @@ class SelectedEncyclopediaTests(unittest.TestCase):
 
     def test_refined_groups_are_consistent_and_browsable(self):
         self.assertEqual(self.db.execute('SELECT COUNT(*) FROM groups').fetchone()[0], 45)
-        for title, slug in [('سورہ فاتحہ', 'quran_surahs'), ('واقعہ کربلا', 'karbala'), ('جنگ صفین', 'battles'), ('امام مہدی علیہ السلام', 'mahd'), ('امام علی نقی علیہ السلام', 'imams')]:
+        for title, slug in [('سورہ فاتحہ', 'quran_surahs'), ('واقعہ کربلا', 'karbala'), ('جنگ صفین', 'battles'), ('امام مہدی علیہ السلام', 'mahd'), ('امام علی نقی علیہ السلام', 'imams'), ('شمر بن ذی الجوشن', 'karbala'), ('قاضی شریح کا فتوا', 'karbala'), ('تاریخ اسلام', 'history')]:
             row = self.db.execute('SELECT g.slug FROM articles a JOIN groups g ON g.id=a.group_id WHERE a.title_ur=?', (title,)).fetchone()
             if row is not None:
                 self.assertEqual(row[0], slug, title)

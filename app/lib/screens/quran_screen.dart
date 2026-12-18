@@ -1161,7 +1161,7 @@ class _QuranVerseSheetState extends State<_QuranVerseSheet> {
                 verse.urdu.trim().isEmpty ? 'اس آیت کا ترجمہ دستیاب نہیں۔' : verse.urdu,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
-                  fontFamily: kUrduFont,
+                  fontFamily: urduFont.value,
                   fontSize: 18 * widget.fontScale,
                   height: 1.75,
                   color: palette.foreground,
@@ -1197,7 +1197,7 @@ class _QuranVerseSheetState extends State<_QuranVerseSheet> {
                       verse.commentary,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        fontFamily: kUrduFont,
+                        fontFamily: urduFont.value,
                         fontSize: 16.5 * widget.fontScale,
                         height: 1.8,
                         color: palette.foreground,

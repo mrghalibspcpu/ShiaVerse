@@ -198,8 +198,8 @@ class _ReaderBanner extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        fontFamily: kUrduFont,
+                      style: TextStyle(
+                        fontFamily: urduFont.value,
                         fontSize: 20,
                         height: 1.3,
                         color: Colors.white,

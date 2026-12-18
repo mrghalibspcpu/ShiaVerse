@@ -276,7 +276,7 @@ class _DuaGlassModalState extends State<_DuaGlassModal> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontFamily: kUrduFont,
+                                                fontFamily: urduFont.value,
                                                 fontSize: 20,
                                                 height: 1.2,
                                                 fontWeight: FontWeight.w700,
@@ -288,7 +288,7 @@ class _DuaGlassModalState extends State<_DuaGlassModal> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontFamily: kUrduFont,
+                                                fontFamily: urduFont.value,
                                                 fontSize: 12.5,
                                                 height: 1.25,
                                                 color: mutedColor,
@@ -350,7 +350,7 @@ class _DuaGlassModalState extends State<_DuaGlassModal> {
                                               child: Text(
                                                 'صحائفِ اہلِ بیت علیہم السلام',
                                                 style: TextStyle(
-                                                  fontFamily: kUrduFont,
+                                                  fontFamily: urduFont.value,
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w600,
                                                   color: dark
@@ -430,10 +430,10 @@ class _DuaGlassModalState extends State<_DuaGlassModal> {
                                                 shape: const StadiumBorder(),
                                               ),
                                               icon: const Icon(Icons.download_rounded, size: 16),
-                                              label: const Text(
+                                              label: Text(
                                                 'باقی کتب ڈاؤن لوڈ کریں',
                                                 style: TextStyle(
-                                                  fontFamily: kUrduFont,
+                                                  fontFamily: urduFont.value,
                                                   fontSize: 13.5,
                                                 ),
                                               ),
@@ -594,8 +594,8 @@ class _HeroGlassDuaCard extends StatelessWidget {
                               book.titleUrdu,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: kUrduFont,
+                              style: TextStyle(
+                                fontFamily: urduFont.value,
                                 fontSize: 21,
                                 height: 1.25,
                                 fontWeight: FontWeight.w700,
@@ -608,7 +608,7 @@ class _HeroGlassDuaCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 fontSize: 12.5,
                                 height: 1.25,
                                 color: Colors.white.withValues(alpha: 0.84),
@@ -781,8 +781,8 @@ class _GlassSahifaTile extends StatelessWidget {
                         book.titleUrdu,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: kUrduFont,
+                        style: TextStyle(
+                          fontFamily: urduFont.value,
                           fontSize: 18,
                           height: 1.25,
                           fontWeight: FontWeight.w700,
@@ -795,7 +795,7 @@ class _GlassSahifaTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: kUrduFont,
+                          fontFamily: urduFont.value,
                           fontSize: 11.8,
                           height: 1.25,
                           color: Colors.white.withValues(alpha: 0.80),
@@ -864,7 +864,7 @@ class _CountPill extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontFamily: kUrduFont,
+              fontFamily: urduFont.value,
               fontSize: compact ? 10.5 : 11.5,
               height: 1.15,
               color: Colors.white.withValues(alpha: 0.94),
@@ -1009,11 +1009,11 @@ class _DuaBookTile extends StatelessWidget {
                 children: <Widget>[
                   Text(book.titleUrdu, textDirection: TextDirection.rtl, maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: kUrduFont, fontSize: 17,
+                    style: TextStyle(fontFamily: urduFont.value, fontSize: 17,
                       fontWeight: FontWeight.w700, color: Colors.white)),
                   Text(cover.attribution, textDirection: TextDirection.rtl, maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: kUrduFont, fontSize: 11, color: Color(0xFFFFE8B0))),
+                    style: TextStyle(fontFamily: urduFont.value, fontSize: 11, color: Color(0xFFFFE8B0))),
                 ],
               )),
               const SizedBox(width: 8),

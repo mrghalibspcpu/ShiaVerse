@@ -9,7 +9,7 @@ const Color kGold = Color(0xFFC59A50);
 const Color kInk = Color(0xFF1D2925);
 const String kUrduFont = 'JameelNooriNastaleeq';
 const String kArabicFont = 'AlQalamQuranMajeedWeb';
-const String kGulzarFont = 'Gulzar';
+const String kMehrFont = 'MehrNastaliq';
 const String kUrduFontPreference = 'urdu_font_family';
 final ValueNotifier<String> urduFont = ValueNotifier<String>(kUrduFont);
 
@@ -89,7 +89,7 @@ ThemeData buildLightTheme() {
       indicatorColor: kForest.withValues(alpha: 0.12),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
-          fontFamily: kUrduFont,
+          fontFamily: urduFont.value,
           fontSize: 12,
           color: states.contains(WidgetState.selected) ? kForest : Colors.black54,
         ),

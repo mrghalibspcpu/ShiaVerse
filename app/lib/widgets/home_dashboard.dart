@@ -287,7 +287,6 @@ class _DockSquare extends StatelessWidget {
                   fit: StackFit.expand,
                   children: <Widget>[
                     _SkyTileBackdrop(phase: phase, radius: 20),
-                    const _GlassSheen(radius: 20),
                     Center(
                       child: item.hasAsset
                           ? Image.asset(
@@ -345,7 +344,7 @@ class _SkyTileBackdrop extends StatelessWidget {
             child: Image.asset(phase.asset, fit: BoxFit.cover, cacheWidth: 256,
                 gaplessPlayback: true),
           ),
-          const ColoredBox(color: Color(0x59000000)),
+          const ColoredBox(color: Color(0x99000000)),
         ]),
       );
 }
@@ -1048,8 +1047,8 @@ double _miniLabelSize(
     final painter = TextPainter(
       text: TextSpan(
         text: entry.$2,
-        style: const TextStyle(
-          fontFamily: kUrduFont,
+        style: TextStyle(
+          fontFamily: urduFont.value,
           fontSize: base,
           fontWeight: FontWeight.w800,
         ),
@@ -1418,7 +1417,7 @@ class _MomentCardState extends State<_MomentCard> {
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.rtl,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 // Urdu-only lines are the point of the card:
                                 // no Arabic row, so the sentence is larger and
                                 // comfortable to read at a glance.
@@ -1434,7 +1433,7 @@ class _MomentCardState extends State<_MomentCard> {
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.rtl,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 fontSize: 10,
                                 height: 1.3,
                                 color: palette.momentInk.withValues(alpha: 0.7),
@@ -1501,7 +1500,7 @@ class _MomentTag extends StatelessWidget {
             kind,
             maxLines: 1,
             style: TextStyle(
-              fontFamily: kUrduFont,
+              fontFamily: urduFont.value,
               fontSize: 11.5,
               height: 1.1,
               fontWeight: FontWeight.w800,
@@ -1659,7 +1658,7 @@ class _TasbeehDialState extends State<_TasbeehDial> with SingleTickerProviderSta
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: arabicWird ? kArabicFont : kUrduFont,
+                          fontFamily: arabicWird ? kArabicFont : urduFont.value,
                           fontSize: arabicWird ? 16 : 14,
                           height: 1.25,
                           fontWeight: FontWeight.w700,
@@ -1721,7 +1720,7 @@ class _TasbeehDialState extends State<_TasbeehDial> with SingleTickerProviderSta
                       mainAxisSize: MainAxisSize.min,
                       textDirection: TextDirection.rtl,
                       children: <Widget>[
-                        Text('آج', style: TextStyle(fontFamily: kUrduFont, fontSize: 11, height: 1.3, color: palette.metalInk)),
+                        Text('آج', style: TextStyle(fontFamily: urduFont.value, fontSize: 11, height: 1.3, color: palette.metalInk)),
                         const SizedBox(width: 4),
                         Text(
                           formatCount(controller.dailyTotal),
@@ -1735,7 +1734,7 @@ class _TasbeehDialState extends State<_TasbeehDial> with SingleTickerProviderSta
                         Text(
                           target == 0 ? 'لامحدود' : '${formatCount(controller.count)} / ${formatCount(target)}',
                           textDirection: target == 0 ? TextDirection.rtl : TextDirection.ltr,
-                          style: TextStyle(fontFamily: target == 0 ? kUrduFont : kDigitFont, fontSize: 11, height: 1.1, color: palette.metalInk),
+                          style: TextStyle(fontFamily: target == 0 ? urduFont.value : kDigitFont, fontSize: 11, height: 1.1, color: palette.metalInk),
                         ),
                       ],
                     ),
@@ -2072,7 +2071,7 @@ class _SearchPill extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textDirection: TextDirection.rtl,
                         style: TextStyle(
-                          fontFamily: kUrduFont,
+                          fontFamily: urduFont.value,
                           fontSize: 11.5,
                           height: 1.3,
                           color: palette.creamInk,
@@ -2145,7 +2144,6 @@ class _SectionCard extends StatelessWidget {
             child: Stack(
               children: <Widget>[
                 Positioned.fill(child: _SkyTileBackdrop(phase: phase, radius: 18)),
-                const Positioned.fill(child: _GlassSheen(radius: 18)),
                 if (!installed)
                   Positioned(
                     top: 7,
@@ -2182,10 +2180,11 @@ class _SectionCard extends StatelessWidget {
                               textAlign: TextAlign.center,
                               textDirection: TextDirection.rtl,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 fontSize: 17.5,
                                 height: 1.2,
                                 fontWeight: FontWeight.w700,
+                                shadows: const <Shadow>[Shadow(color: Colors.black, blurRadius: 5, offset: Offset(1, 1))],
                                 color: palette.onDark,
                               ),
                             ),
@@ -2196,9 +2195,10 @@ class _SectionCard extends StatelessWidget {
                               textAlign: TextAlign.center,
                               textDirection: TextDirection.rtl,
                               style: TextStyle(
-                                fontFamily: kUrduFont,
+                                fontFamily: urduFont.value,
                                 fontSize: 12,
                                 height: 1.25,
+                                shadows: const <Shadow>[Shadow(color: Colors.black, blurRadius: 5, offset: Offset(1, 1))],
                                 color: palette.onDarkMuted,
                               ),
                             ),

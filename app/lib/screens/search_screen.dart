@@ -561,7 +561,7 @@ class _SearchResultCard extends StatelessWidget {
                   searchSnippet(body, query),
                   query: query,
                   maxLines: 3,
-                  style: const TextStyle(fontFamily: kUrduFont, fontSize: 17, height: 1.5),
+                  style: TextStyle(fontFamily: urduFont.value, fontSize: 17, height: 1.5),
                 ),
               ],
               const SizedBox(height: 8),
