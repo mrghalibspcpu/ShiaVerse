@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../app_theme.dart' show kArabicFont, kUrduFont, kGold;
+import '../app_theme.dart' show kArabicFont, kUrduFont, kGold, urduFont;
 import '../text_utils.dart' show searchMatchRanges;
 
 /// Shared search/reader typography. No per-word SelectableText objects: the
@@ -65,10 +65,15 @@ class _HighlightedTextState extends State<HighlightedText> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final base = TextStyle(fontFamily: widget.arabic ? kArabicFont : kUrduFont,
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: urduFont,
+    builder: (context, family, _) {
+    final base = TextStyle(fontFamily: widget.arabic ? kArabicFont : family,
       fontSize: widget.arabic ? 22 : 19, height: widget.arabic ? 1.8 : 1.6)
-        .merge(widget.style).copyWith(letterSpacing: widget.arabic ? 0 : widget.style?.letterSpacing);
+        .merge(widget.style).copyWith(
+          fontFamily: !widget.arabic && (widget.style?.fontFamily == null || widget.style?.fontFamily == kUrduFont)
+              ? family : widget.style?.fontFamily ?? kArabicFont,
+          letterSpacing: widget.arabic ? 0 : widget.style?.letterSpacing);
     final spans = <TextSpan>[];
     var start = 0;
     for (final match in _ranges) {
@@ -82,5 +87,6 @@ class _HighlightedTextState extends State<HighlightedText> {
       maxLines: widget.maxLines,
       overflow: widget.maxLines == null ? TextOverflow.visible : TextOverflow.ellipsis,
       textAlign: TextAlign.justify, textDirection: TextDirection.rtl);
-  }
+    },
+  );
 }

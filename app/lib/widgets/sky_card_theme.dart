@@ -8,7 +8,7 @@ import '../services/prayer_scope.dart';
 class SkyCardTheme extends StatefulWidget {
   const SkyCardTheme({super.key, required this.builder});
 
-  final Widget Function(BuildContext context, Color color) builder;
+  final Widget Function(BuildContext context, SkyPhase phase) builder;
 
   @override
   State<SkyCardTheme> createState() => _SkyCardThemeState();
@@ -47,15 +47,6 @@ class _SkyCardThemeState extends State<SkyCardTheme> {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (_phase) {
-      SkyPhase.night => const Color(0xFF172643),
-      SkyPhase.sehr => const Color(0xFF273B62),
-      SkyPhase.dawn => const Color(0xFF554878),
-      SkyPhase.morning => const Color(0xFF986043),
-      SkyPhase.day => const Color(0xFF326894),
-      SkyPhase.evening => const Color(0xFF8A4934),
-      null => const Color(0xFF243654),
-    };
-    return widget.builder(context, color);
+    return widget.builder(context, _phase ?? SkyPhase.night);
   }
 }

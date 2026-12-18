@@ -9,6 +9,9 @@ const Color kGold = Color(0xFFC59A50);
 const Color kInk = Color(0xFF1D2925);
 const String kUrduFont = 'JameelNooriNastaleeq';
 const String kArabicFont = 'AlQalamQuranMajeedWeb';
+const String kGulzarFont = 'Gulzar';
+const String kUrduFontPreference = 'urdu_font_family';
+final ValueNotifier<String> urduFont = ValueNotifier<String>(kUrduFont);
 
 /// English digits on the prayer card, the Qibla compass and the tasbeeh: the
 /// Nastaliq face draws Latin numerals small, so numbers use the system sans.
@@ -62,7 +65,7 @@ ThemeData buildLightTheme() {
     colorScheme: scheme,
     // Light is the default look: a plain white page with coloured icons.
     scaffoldBackgroundColor: Colors.white,
-    fontFamily: kUrduFont,
+    fontFamily: urduFont.value,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.white,
       foregroundColor: kInk,
@@ -151,7 +154,7 @@ ThemeData buildDarkTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: const Color(0xFF101715),
-    fontFamily: kUrduFont,
+    fontFamily: urduFont.value,
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFF101715),
       elevation: 0,
@@ -286,6 +289,8 @@ class DashboardPalette {
   final Color bead;
   final Color sunken;
 
+  static Gradient get homeBackdrop => _dark.backdrop;
+
   static DashboardPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? _dark : _light;
 
@@ -387,29 +392,25 @@ class JustifiedText extends StatelessWidget {
   final bool selectable;
 
   @override
-  Widget build(BuildContext context) {
-    final resolved = (arabic
-            ? const TextStyle(fontFamily: kArabicFont, height: 1.7, letterSpacing: 0)
-            : const TextStyle(fontFamily: kUrduFont, height: 1.55))
-        .merge(style);
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: selectable
-          ? SelectableText(
-              text,
-              textAlign: TextAlign.justify,
-              maxLines: maxLines,
-              style: resolved,
-            )
-          : Text(
-              text,
-              textAlign: TextAlign.justify,
-              maxLines: maxLines,
-              overflow: maxLines == null ? TextOverflow.visible : TextOverflow.ellipsis,
-              style: resolved,
-            ),
-    );
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: urduFont,
+    builder: (context, family, _) {
+      final resolved = (arabic
+              ? const TextStyle(fontFamily: kArabicFont, height: 1.7, letterSpacing: 0)
+              : TextStyle(fontFamily: family, height: 1.55))
+          .merge(style);
+      final effective = !arabic && (style?.fontFamily == null || style?.fontFamily == kUrduFont)
+          ? resolved.copyWith(fontFamily: family)
+          : resolved;
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: selectable
+            ? SelectableText(text, textAlign: TextAlign.justify, maxLines: maxLines, style: effective)
+            : Text(text, textAlign: TextAlign.justify, maxLines: maxLines,
+                overflow: maxLines == null ? TextOverflow.visible : TextOverflow.ellipsis, style: effective),
+      );
+    },
+  );
 }
 
 TextDirection directionFor(String text) {

@@ -61,6 +61,7 @@ void main() {
     }
 
     await load(kUrduFont, 'assets/fonts/JameelNooriNastaleeq.ttf');
+    await load(kGulzarFont, 'assets/fonts/Gulzar-Regular.ttf');
     await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
     // The phone's sans face is not available in tests; Amiri's Latin digits
     // have about the same width.
@@ -304,6 +305,19 @@ void main() {
     await finish(tester, prayer, tasbeeh);
   });
 
+  testWidgets('Urdu font changes without changing Arabic text', (tester) async {
+    urduFont.value = kUrduFont;
+    addTearDown(() => urduFont.value = kUrduFont);
+    await tester.pumpWidget(const MaterialApp(home: Column(children: <Widget>[
+      JustifiedText('اردو نمونہ'), JustifiedText('عربی نمونہ', arabic: true),
+    ])));
+    expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kUrduFont);
+    urduFont.value = kGulzarFont;
+    await tester.pump();
+    expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kGulzarFont);
+    expect(tester.widget<Text>(find.text('عربی نمونہ')).style!.fontFamily, kArabicFont);
+  });
+
   testWidgets('encyclopedia numbers can be used to jump within a chapter', (tester) async {
     phone(tester);
     final (prayer, tasbeeh) = await controllersAt(tester, localTime(12, 0));
@@ -323,7 +337,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('مضمون ۲۰'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('encyclopedia-scrollbar')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('encyclopedia-scrollbar')), findsNothing);
     await tester.tap(find.byKey(const ValueKey<String>('encyclopedia-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -342,6 +356,8 @@ void main() {
       final (prayer, tasbeeh) = await controllersAt(tester, localTime(12, 10));
       await tester.pumpWidget(host(prayer, tasbeeh, homeScreen()));
       await settle(tester);
+      final background = tester.widget<DecoratedBox>(find.byKey(const ValueKey<String>('home-canvas-backdrop')));
+      expect((background.decoration as BoxDecoration).gradient, DashboardPalette.homeBackdrop);
       final search = tester.getRect(find.byKey(const ValueKey<String>('home-search')));
       final fifth = tester.getRect(find.byKey(const ValueKey<String>('home-section-encyclopedia')));
       expect(search.bottom, closeTo(fifth.bottom, 0.1));

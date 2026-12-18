@@ -62,7 +62,7 @@ const Map<String, String> _bundledDatabaseUpdates = <String, String>{
       '5cfbeaad21aaca7c9cf9ded9bea514003bf22bd87345d3e55878e38003e941ce',
   // 1.33 ships the four additional Sahifas offline inside the APK.
   'sahifa_fatimiyya.db':
-      'c589f1d30e59982e781ffb05be821610acb94256fb33124e607d674d48fadcb9',
+      '247876aa4e99348e89a611c20d88e9e7958977e3331ad78a457b417133af2b67',
   'sahifa_baqariyya.db':
       '1df95b1349474789ac9b9104f97171401690154e9f56b8f4913d5ebb0e92f63f',
   'sahifa_razaviyya.db':
@@ -1199,7 +1199,7 @@ class LibraryRepository {
           d.arabic_full AS arabic, d.translation_ur_full AS urdu,
           d.title_ur AS section_title, c.title_ur AS chapter_title,
           COALESCE(d.context_ur, '') AS commentary,
-          d.source_page AS source_url, 'دعا ' || d.sort_order AS locator,
+          d.source_page AS source_url, (CASE WHEN d.chapter_id = 12 THEN 'خطبہ ' ELSE 'دعا ' END) || d.sort_order AS locator,
           1 AS container_type, d.id AS container_id
         FROM duas AS d JOIN chapters AS c ON c.id = d.chapter_id
       ''';
@@ -1278,18 +1278,9 @@ class LibraryRepository {
         SELECT d.id AS ID, d.id AS cid, d.title_ur AS title,
                c.title_ur AS chapter_title, c.title_ur AS category,
                COALESCE(d.context_ur, '') AS purpose,
-               'دعا ' || d.sort_order AS locator
+               (CASE WHEN d.chapter_id = 12 THEN 'خطبہ ' ELSE 'دعا ' END) || d.sort_order AS locator
         FROM duas d JOIN chapters c ON c.id = d.chapter_id
-        -- The source numbers are identifiers, not chronological sequence.
-        -- Only these two time-based chapters have an unambiguous natural order;
-        -- retain the source sequence elsewhere, including alternate narrations.
-        ORDER BY c.sort_order,
-          CASE d.id
-            WHEN 9 THEN 1 WHEN 6 THEN 2 WHEN 8 THEN 3 WHEN 7 THEN 4
-            WHEN 13 THEN 1 WHEN 14 THEN 2 WHEN 12 THEN 3 WHEN 16 THEN 4
-            WHEN 17 THEN 5 WHEN 15 THEN 6 WHEN 11 THEN 7
-            ELSE d.sort_order
-          END, d.id
+        ORDER BY c.sort_order, d.sort_order, d.id
       ''');
     }
     if (_structuredSahifaKeys.contains(book.key)) {
@@ -1436,7 +1427,7 @@ class LibraryRepository {
                d.id AS section_id, s.arabic AS arabic, s.translation_ur AS urdu,
                d.title_ur AS section_title, c.title_ur AS chapter_title,
                CASE WHEN s.seq = (SELECT MAX(s2.seq) FROM segments s2 WHERE s2.dua_id = d.id) THEN COALESCE(d.context_ur, '') ELSE '' END AS commentary,
-               d.source_page AS source_url, 'دعا ' || d.sort_order AS locator,
+               d.source_page AS source_url, (CASE WHEN d.chapter_id = 12 THEN 'خطبہ ' ELSE 'دعا ' END) || d.sort_order AS locator,
                1 AS container_type, d.id AS container_id
         FROM segments s JOIN duas d ON d.id = s.dua_id
         JOIN chapters c ON c.id = d.chapter_id

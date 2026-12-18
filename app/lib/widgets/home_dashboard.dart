@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -254,7 +255,7 @@ class _DockSquare extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
 
-  Widget _buildWithSky(BuildContext context, Color skyColor) {
+  Widget _buildWithSky(BuildContext context, SkyPhase phase) {
     final palette = DashboardPalette.of(context);
     return Semantics(
       button: true,
@@ -275,16 +276,7 @@ class _DockSquare extends StatelessWidget {
                 height: iconHeight,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    stops: const <double>[0, 0.48, 1],
-                    colors: <Color>[
-                      Color.lerp(skyColor, Colors.white, selected ? 0.30 : 0.18)!,
-                      skyColor,
-                      Color.lerp(skyColor, Colors.black, 0.46)!,
-                    ],
-                  ),
+                  color: const Color(0xFF172643),
                   border: Border.all(color: palette.goldSoft.withValues(alpha: 0.94), width: selected ? 1.8 : 1.2),
                   boxShadow: <BoxShadow>[
                     BoxShadow(color: item.color.withValues(alpha: 0.30), blurRadius: 12, offset: const Offset(0, 5)),
@@ -294,6 +286,7 @@ class _DockSquare extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
+                    _SkyTileBackdrop(phase: phase, radius: 20),
                     const _GlassSheen(radius: 20),
                     Center(
                       child: item.hasAsset
@@ -335,6 +328,26 @@ class _DockSquare extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small, softly blurred copy of the same phase image as the prayer card.
+class _SkyTileBackdrop extends StatelessWidget {
+  const _SkyTileBackdrop({required this.phase, required this.radius});
+  final SkyPhase phase;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(fit: StackFit.expand, children: <Widget>[
+          ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+            child: Image.asset(phase.asset, fit: BoxFit.cover, cacheWidth: 256,
+                gaplessPlayback: true),
+          ),
+          const ColoredBox(color: Color(0x59000000)),
+        ]),
+      );
 }
 
 /// A quiet specular highlight, inside the rounded surface, makes the side
@@ -420,7 +433,6 @@ class HomeDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = DashboardPalette.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : _canvasWidth;
@@ -441,7 +453,8 @@ class HomeDashboard extends StatelessWidget {
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: palette.backdrop),
+                  key: const ValueKey<String>('home-canvas-backdrop'),
+                  decoration: BoxDecoration(gradient: DashboardPalette.homeBackdrop),
                   child: SizedBox(
                     width: _canvasWidth,
                     height: designHeight,
@@ -2110,7 +2123,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
 
-  Widget _buildWithSky(BuildContext context, Color skyColor) {
+  Widget _buildWithSky(BuildContext context, SkyPhase phase) {
     final palette = DashboardPalette.of(context);
     return Semantics(
       button: true,
@@ -2122,16 +2135,7 @@ class _SectionCard extends StatelessWidget {
           onTap: onTap,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                stops: const <double>[0, 0.48, 1],
-                colors: <Color>[
-                  Color.lerp(skyColor, Colors.white, 0.18)!,
-                  skyColor,
-                  Color.lerp(skyColor, Colors.black, 0.42)!,
-                ],
-              ),
+              color: const Color(0xFF172643),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: palette.goldSoft.withValues(alpha: 0.9), width: 1.2),
               boxShadow: <BoxShadow>[
@@ -2140,6 +2144,7 @@ class _SectionCard extends StatelessWidget {
             ),
             child: Stack(
               children: <Widget>[
+                Positioned.fill(child: _SkyTileBackdrop(phase: phase, radius: 18)),
                 const Positioned.fill(child: _GlassSheen(radius: 18)),
                 if (!installed)
                   Positioned(

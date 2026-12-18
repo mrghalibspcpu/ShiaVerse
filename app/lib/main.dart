@@ -48,6 +48,8 @@ void main() async {
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
   ));
+  final prefs = await SharedPreferences.getInstance();
+  urduFont.value = prefs.getString(kUrduFontPreference) == kGulzarFont ? kGulzarFont : kUrduFont;
   runApp(const ShiaLibraryApp());
 }
 
@@ -432,7 +434,9 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<String>(
+      valueListenable: urduFont,
+      builder: (context, family, child) => MaterialApp(
       title: 'ShiaVerse',
       navigatorKey: _navigatorKey,
       navigatorObservers: <NavigatorObserver>[_depthObserver, _exploreRouteObserver],
@@ -467,6 +471,7 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
         homeShellKey: _homeShellKey,
         onAction: _runHubAction,
       ),
+    ),
     );
   }
 }
@@ -689,18 +694,15 @@ class HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     // Rebuild when a download finishes, so the dashboard's containers show the
     // new book immediately instead of after a manual refresh.
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = DashboardPalette.of(context);
     return ValueListenableBuilder<int>(
       valueListenable: widget.library.catalogVersion,
       builder: (context, _, __) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-            .copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
+        value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: DecoratedBox(
             key: const ValueKey<String>('home-gradient-backdrop'),
-            decoration: BoxDecoration(gradient: palette.backdrop),
+            decoration: BoxDecoration(gradient: DashboardPalette.homeBackdrop),
             child: SizedBox.expand(
               child: TickerMode(enabled: true, child: _homePage),
             ),

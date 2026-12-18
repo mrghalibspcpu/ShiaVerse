@@ -385,6 +385,9 @@ def fatimiyya(connection: sqlite3.Connection) -> None:
     check("sahifa fatimiyya: 65 reader entries", len(rows) == 65 and len({r[0] for r in rows}) == 65)
     chapters = run(connection, "COALESCE(d.context_ur, '') AS purpose")
     check("sahifa fatimiyya: chapter list", len(chapters) == 65)
+    locators = [row[6] for row in chapters]
+    check("sahifa fatimiyya: consecutive dua and separate sermon numbering",
+          locators == [f'دعا {i}' for i in range(1, 64)] + ['خطبہ 1', 'خطبہ 2'])
     ids = [row[0] for row in chapters]
     check("sahifa fatimiyya: prayer and weekday order",
           [i for i in ids if i in (6, 7, 8, 9)] == [9, 6, 8, 7]

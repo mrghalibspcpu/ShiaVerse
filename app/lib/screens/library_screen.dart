@@ -802,7 +802,6 @@ class _SectionListScreenState extends State<SectionListScreen> {
       widget.library.getSections(widget.book, widget.chapterId);
   final TextEditingController _filter = TextEditingController();
   final ItemScrollController _sectionScroll = ItemScrollController();
-  final ItemPositionsListener _sectionPositions = ItemPositionsListener.create();
   String _needle = '';
 
   int? _sectionNumber(String value) {
@@ -873,7 +872,6 @@ class _SectionListScreenState extends State<SectionListScreen> {
               key: isEncyclopedia ? ValueKey<String>('enc-sec-$normNeedle') : null,
               padding: const EdgeInsets.all(16),
               itemScrollController: _sectionScroll,
-              itemPositionsListener: _sectionPositions,
               initialScrollIndex: focusIndex < 0 ? 0 : focusIndex,
               itemCount: sections.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -1021,29 +1019,7 @@ class _SectionListScreenState extends State<SectionListScreen> {
                                 }
                               },
                             ),
-                            Expanded(
-                              child: ValueListenableBuilder<Iterable<ItemPosition>>(
-                                valueListenable: _sectionPositions.itemPositions,
-                                builder: (context, positions, _) {
-                                  final visible = positions.where((p) => p.itemTrailingEdge > 0).toList()
-                                    ..sort((a, b) => a.index.compareTo(b.index));
-                                  final index = visible.isEmpty ? 0 : visible.first.index;
-                                  final maxIndex = sections.length - 1;
-                                  return RotatedBox(
-                                    quarterTurns: 1,
-                                    child: Slider(
-                                      key: const ValueKey<String>('encyclopedia-scrollbar'),
-                                      value: maxIndex == 0 ? 0 : (index / maxIndex).clamp(0.0, 1.0),
-                                      onChanged: maxIndex == 0 ? null : (value) {
-                                        if (_sectionScroll.isAttached) {
-                                          _sectionScroll.jumpTo(index: (value * maxIndex).round());
-                                        }
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
+                            const Spacer(),
                             IconButton(
                               key: const ValueKey<String>('encyclopedia-end'),
                               tooltip: 'فہرست کے اختتام پر جائیں',

@@ -226,7 +226,7 @@ def run_checks(collected: list[tuple[object, Path]], expected_count: int) -> Non
                 count = connection.execute("SELECT COUNT(*) FROM duas").fetchone()[0]
                 missing = connection.execute("SELECT COUNT(*) FROM duas WHERE trim(COALESCE(arabic_full, '')) = '' OR trim(COALESCE(translation_ur_full, '')) = '' OR trim(COALESCE(title_ur, '')) = ''").fetchone()[0]
                 empty_segments = connection.execute("SELECT COUNT(*) FROM segments WHERE trim(COALESCE(arabic, '')) = '' OR trim(COALESCE(translation_ur, '')) = ''").fetchone()[0]
-                check("sahifa fatimiyya: 65 complete supplications", count == 65 and missing == 0, str(count))
+                check("sahifa fatimiyya: 63 supplications and 2 sermons", count == 65 and missing == 0, str(count))
                 check("sahifa fatimiyya: aligned segments and foreign keys", empty_segments == 0 and not connection.execute("PRAGMA foreign_key_check").fetchall())
             elif spec.key in STRUCTURED_SAHIFA_COUNTS:  # type: ignore[attr-defined]
                 structured_sahifa_checks(connection, spec.key, STRUCTURED_SAHIFA_COUNTS[spec.key])  # type: ignore[attr-defined]
