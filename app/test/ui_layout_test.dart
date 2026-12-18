@@ -429,7 +429,9 @@ void main() {
       tester
           .widget<Image>(find.descendant(
             of: find.byKey(const ValueKey<String>('dock-icon-qibla')),
-            matching: find.byType(Image),
+            matching: find.byWidgetPredicate((widget) => widget is Image &&
+                widget.image is AssetImage &&
+                (widget.image as AssetImage).assetName == 'assets/images/kaaba_center.png'),
           ))
           .image,
       isA<AssetImage>().having((image) => image.assetName, 'the Kaaba',
