@@ -967,7 +967,7 @@ class _DuaBookTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => SkyCardTheme(builder: _buildWithSky);
+  Widget build(BuildContext context) => SkyCardTheme(builder: (context, phase) => _buildWithSky(context, skyCardColor(phase)));
 
   Widget _buildWithSky(BuildContext context, Color skyColor) {
     final installed = library.isInstalled(book);
