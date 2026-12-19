@@ -9,13 +9,13 @@ font = Path('app/android/app/src/main/res/font/hashmi_nastaleeq.ttf').read_bytes
 expected = hashlib.sha256(font).hexdigest()
 for path in map(Path, sys.argv[1:]):
     with zipfile.ZipFile(path) as apk:
-        fonts = [i for i in apk.infolist() if 'hashmi' in i.filename.lower() and i.filename.lower().endswith(('.ttf', '.otf'))]
+        # Android's resource packager may shorten resource paths, so match the
+        # font by size and content, not by a resource's original filename.
+        fonts = [i for i in apk.infolist()
+                 if i.file_size == len(font) and hashlib.sha256(apk.read(i)).hexdigest() == expected]
         if len(fonts) != 1:
-            raise SystemExit(f'{path}: expected exactly one Hashmi font, found {[i.filename for i in fonts]}')
+            raise SystemExit(f'{path}: expected exactly one original Hashmi font, found {[i.filename for i in fonts]}')
         item = fonts[0]
-        actual = hashlib.sha256(apk.read(item)).hexdigest()
-        if actual != expected:
-            raise SystemExit(f'{path}: Hashmi font differs from original')
         print(f'{path}: one original font {item.filename}, {item.file_size} bytes ({item.compress_size} in APK)')
 if len(sys.argv) < 2:
     raise SystemExit('Usage: verify_apk_font.py APK [APK ...]')
