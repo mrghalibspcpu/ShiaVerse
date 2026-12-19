@@ -555,6 +555,10 @@ void main() {
     await tester.pumpWidget(host(prayer, tasbeeh, const IslamicCalendarScreen()));
     await settle(tester);
     final calendarList = find.byType(ListView).first;
+    Finder converterText(String text) => find.descendant(
+      of: find.byKey(const ValueKey<String>('date-converter-panel')),
+      matching: find.text(text),
+    );
     for (var attempt = 0;
         attempt < 12 && find.byKey(const ValueKey<String>('date-converter-panel')).evaluate().isEmpty;
         attempt++) {
@@ -571,9 +575,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('تبدیل کریں'));
     await settle(tester);
-    await tester.ensureVisible(find.text('آغازِ سالِ ہجری'));
+    await tester.ensureVisible(converterText('آغازِ سالِ ہجری'));
     await tester.pumpAndSettle();
-    expect(find.text('آغازِ سالِ ہجری'), findsOneWidget);
+    expect(converterText('آغازِ سالِ ہجری'), findsOneWidget);
     expect(find.textContaining('دن: ${weekdayUrdu(hijriNewYear)}'), findsOneWidget);
     expect(find.textContaining(formatHijriUrdu(prayer.lunarHijri.dateFor(hijriNewYear))), findsOneWidget);
 
@@ -589,9 +593,9 @@ void main() {
     await tester.tap(find.text('تبدیل کریں'));
     await settle(tester);
     final ashuraCivil = prayer.lunarHijri.civilDateFor(const HijriDate(1449, 1, 10))!;
-    await tester.ensureVisible(find.text('یومِ عاشورہ'));
+    await tester.ensureVisible(converterText('یومِ عاشورہ'));
     await tester.pumpAndSettle();
-    expect(find.text('یومِ عاشورہ'), findsOneWidget);
+    expect(converterText('یومِ عاشورہ'), findsOneWidget);
     expect(find.textContaining('دن: ${weekdayUrdu(ashuraCivil)}'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await finish(tester, prayer, tasbeeh);
