@@ -49,7 +49,8 @@ void main() async {
     systemNavigationBarDividerColor: Colors.transparent,
   ));
   final prefs = await SharedPreferences.getInstance();
-  urduFont.value = prefs.getString(kUrduFontPreference) == kMehrFont ? kMehrFont : kUrduFont;
+  urduFont.value = kUrduFont;
+  await prefs.remove(kUrduFontPreference);
   runApp(const ShiaLibraryApp());
 }
 

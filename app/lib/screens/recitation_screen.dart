@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,8 +32,12 @@ class _RecitationScreenState extends State<RecitationScreen> {
   }
 
   Future<void> _load() async {
-    final html = await rootBundle.loadString('assets/recitation/sadae_quran.html');
-    if (mounted && !_leaving) await _web.loadHtmlString(html, baseUrl: 'https://api.alquran.cloud/');
+    final template = await rootBundle.loadString('assets/recitation/sadae_quran.html');
+    final font = await rootBundle.load('assets/fonts/HashmiNastaleeq-Regular.ttf');
+    if (!mounted || _leaving) return;
+    final data = base64Encode(font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes));
+    final html = template.replaceFirst('HASHMI_FONT_DATA', 'data:font/ttf;base64,$data');
+    await _web.loadHtmlString(html, baseUrl: 'https://api.alquran.cloud/');
   }
 
   Future<void> _exit() async {

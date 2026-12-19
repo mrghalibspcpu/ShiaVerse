@@ -7,9 +7,8 @@ const Color kForest = Color(0xFF145B45);
 const Color kForestDark = Color(0xFF0E3B34);
 const Color kGold = Color(0xFFC59A50);
 const Color kInk = Color(0xFF1D2925);
-const String kUrduFont = 'JameelNooriNastaleeq';
+const String kUrduFont = 'HashmiNastaleeq';
 const String kArabicFont = 'AlQalamQuranMajeedWeb';
-const String kMehrFont = 'MehrNastaliq';
 const String kUrduFontPreference = 'urdu_font_family';
 final ValueNotifier<String> urduFont = ValueNotifier<String>(kUrduFont);
 

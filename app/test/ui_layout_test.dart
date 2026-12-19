@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiaverse/astro/hijri_calendar.dart' show HijriDate, formatHijriUrdu;
 import 'package:shiaverse/astro/prayer_format.dart' show weekdayUrdu;
+import 'package:shiaverse/astro/islamic_events.dart' show kShiaIslamicEvents;
 import 'package:shiaverse/app_theme.dart';
 import 'package:shiaverse/data_installer.dart';
 import 'package:shiaverse/main.dart' show HomeShell;
@@ -60,8 +61,7 @@ void main() {
       await loader.load();
     }
 
-    await load(kUrduFont, 'assets/fonts/JameelNooriNastaleeq.ttf');
-    await load(kMehrFont, 'assets/fonts/MehrNastaliq.ttf');
+    await load(kUrduFont, 'assets/fonts/HashmiNastaleeq-Regular.ttf');
     await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
     // The phone's sans face is not available in tests; Amiri's Latin digits
     // have about the same width.
@@ -305,16 +305,13 @@ void main() {
     await finish(tester, prayer, tasbeeh);
   });
 
-  testWidgets('Urdu font changes without changing Arabic text', (tester) async {
+  testWidgets('Hashmi Urdu font does not change Arabic text', (tester) async {
     urduFont.value = kUrduFont;
     addTearDown(() => urduFont.value = kUrduFont);
     await tester.pumpWidget(const MaterialApp(home: Column(children: <Widget>[
       JustifiedText('اردو نمونہ'), JustifiedText('عربی نمونہ', arabic: true),
     ])));
     expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kUrduFont);
-    urduFont.value = kMehrFont;
-    await tester.pump();
-    expect(tester.widget<Text>(find.text('اردو نمونہ')).style!.fontFamily, kMehrFont);
     expect(tester.widget<Text>(find.text('عربی نمونہ')).style!.fontFamily, kArabicFont);
   });
 
@@ -539,6 +536,10 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('اس سال کے ایام'), findsOneWidget);
+    // Every highlighted occasion also has a complete entry in the annual list.
+    for (final event in kShiaIslamicEvents) {
+      expect(find.byKey(ValueKey<String>('occasion-list-${event.month}-${event.day}-${event.title}')), findsOneWidget);
+    }
     expect(find.text('3 جمادی الاول 1448ھ — G-11، اسلام آباد'), findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(find.byType(SectionBackground), findsOneWidget);

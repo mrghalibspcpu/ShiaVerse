@@ -88,11 +88,28 @@ class IslamicCalendarScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'تاریخیں اسی شہر کے فلکیاتی ہلال کے مطابق ہیں؛ '
+                      'آج سے اگلے آنے والے ایام؛ تاریخیں اسی شہر کے فلکیاتی ہلال کے مطابق ہیں؛ '
                       'مقامی رؤیت اور مرجع کے اعلان سے ایک دن فرق ہو سکتا ہے۔',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, height: 1.55, color: palette.muted),
                     ),
+                    const SizedBox(height: 12),
+                    for (final row in rows) ...<Widget>[
+                      Container(
+                        key: ValueKey<String>('occasion-list-${row.event.month}-${row.event.day}-${row.event.title}'),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: palette.border))),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(row.event.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: palette.ink)),
+                            Text('${row.event.dateUrdu} • ${formatDateUrdu(row.civil)}', style: TextStyle(fontSize: 13, color: palette.accent)),
+                            if (row.event.note != null)
+                              Text(row.event.note!, style: TextStyle(fontSize: 12.5, height: 1.5, color: palette.muted)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_theme.dart';
@@ -71,12 +70,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveFont(double value) async {
     setState(() => _fontScale = value);
     await ReaderPreferences().saveFontScale(value);
-  }
-
-  Future<void> _saveUrduFont(String family) async {
-    urduFont.value = family;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kUrduFontPreference, family);
   }
 
   Future<void> _saveScript(String value) async {
@@ -291,18 +284,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
-                const JustifiedText('اردو فونٹ'),
-                ValueListenableBuilder<String>(
-                  valueListenable: urduFont,
-                  builder: (context, family, _) => SegmentedButton<String>(
-                    segments: const <ButtonSegment<String>>[
-                      ButtonSegment(value: kUrduFont, label: Text('جمیل نوری')),
-                      ButtonSegment(value: kMehrFont, label: Text('مہر نستعلیق')),
-                    ],
-                    selected: <String>{family},
-                    onSelectionChanged: (choice) => unawaited(_saveUrduFont(choice.first)),
-                  ),
-                ),
+                const JustifiedText('اردو فونٹ: ہاشمی نستعلیق'),
                 const SizedBox(height: 12),
                 JustifiedText('حروف کا سائز (${(_fontScale * 100).round()}٪)'),
                 Slider(

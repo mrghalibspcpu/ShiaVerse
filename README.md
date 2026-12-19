@@ -451,7 +451,7 @@ See [`docs/home-dock-1-10.md`](docs/home-dock-1-10.md).
   first, then opens the reader from the page underneath. Before, the sheet stayed
   on the stack under the reader, and returning through the radial menu left the
   home screen blank until the app was reopened.
-- **Radial menu text** uses Jameel Noori Nastaleeq.
+- **Radial menu text** uses Hashmi Nastaleeq.
 - **Circular mini tasbeeh.** The card is a 290 px circle with the count ring at
   its centre.
 - **Prayer card.** Centred layout. The place name and its detail fade out 10

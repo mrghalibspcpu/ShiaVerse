@@ -26,8 +26,8 @@ echo "Emulator ABI: $(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
 # Isolate any regression from the previous release. A failure on the old APK
 # is diagnostic, not a pass for the new one. Also check upgrade compatibility.
 mkdir -p build/install-smoke
-if gh release download app-v1.13.0 -p 'ShiaVerse-1.13.0.apk' -D build/install-smoke --clobber; then
-  old=build/install-smoke/ShiaVerse-1.13.0.apk
+if gh release download app-v1.33.5 -p 'ShiaVerse-1.33.5.apk' -D build/install-smoke --clobber; then
+  old=build/install-smoke/ShiaVerse-1.33.5.apk
   echo "Previous release SHA-256: $(sha256sum "$old" | cut -d' ' -f1)"
   if adb install --no-streaming "$old"; then
     echo 'Previous release installed on emulator; trying an in-place update.'
