@@ -61,7 +61,7 @@ void main() {
       await loader.load();
     }
 
-    await load(kUrduFont, 'assets/fonts/HashmiNastaleeq-Regular.ttf');
+    await load(kUrduFont, 'android/app/src/main/res/font/hashmi_nastaleeq.ttf');
     await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
     // The phone's sans face is not available in tests; Amiri's Latin digits
     // have about the same width.

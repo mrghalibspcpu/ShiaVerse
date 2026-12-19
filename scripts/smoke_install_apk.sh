@@ -26,19 +26,22 @@ echo "Emulator ABI: $(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
 # Isolate any regression from the previous release. A failure on the old APK
 # is diagnostic, not a pass for the new one. Also check upgrade compatibility.
 mkdir -p build/install-smoke
-if gh release download app-v1.33.5 -p 'ShiaVerse-1.33.5.apk' -D build/install-smoke --clobber; then
-  old=build/install-smoke/ShiaVerse-1.33.5.apk
+if gh release download app-v1.33.6 -p 'ShiaVerse-1.33.6.apk' -D build/install-smoke --clobber; then
+  old=build/install-smoke/ShiaVerse-1.33.6.apk
   echo "Previous release SHA-256: $(sha256sum "$old" | cut -d' ' -f1)"
   if adb install --no-streaming "$old"; then
     echo 'Previous release installed on emulator; trying an in-place update.'
     if ! adb install -r --no-streaming "$apk"; then
-      echo '::warning title=APK update failed::Could be different release signing keys; clean install is checked separately.'
+      echo '::error title=APK update failed::The previous release could not be updated in place.'
+      exit 1
     fi
   else
-    echo '::warning title=Previous APK would not install on emulator::See the adb failure above.'
+    echo '::error title=Previous APK would not install on emulator::Cannot verify upgrade.'
+    exit 1
   fi
 else
-  echo '::warning title=Previous APK not downloaded::Only the new APK will be tested.'
+  echo '::error title=Previous APK not downloaded::Cannot verify upgrade.'
+  exit 1
 fi
 
 # A clean install is mandatory regardless of how the previous-release test went.
@@ -59,7 +62,7 @@ fi
 
 # am start can report success just before Flutter crashes or shows a bootstrap
 # error; wait for bundled DB extraction and confirm both PID and installed DBs.
-sleep 8
+sleep 15
 if ! adb shell pidof "$package" | grep -Eq '[0-9]+'; then
   adb logcat -d -t 200 -s AndroidRuntime:E ActivityTaskManager:E flutter:E || true
   echo '::error title=App launch failed::Process exited during startup'
@@ -68,6 +71,12 @@ fi
 if adb logcat -d -s flutter:E flutter:I | grep -Eq 'Bundled database checksum|Bad state:'; then
   adb logcat -d -t 200 -s flutter:E flutter:I || true
   echo '::error title=Flutter bootstrap error::Startup logged a Bad state / checksum error'
+  exit 1
+fi
+
+if ! adb logcat -d -s flutter:I | grep -q 'Hashmi font loaded successfully'; then
+  adb logcat -d -t 200 -s AndroidRuntime:E flutter:E flutter:I || true
+  echo '::error title=Font load failed::The shared Hashmi font did not load at startup.'
   exit 1
 fi
 

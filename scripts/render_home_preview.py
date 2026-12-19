@@ -44,7 +44,7 @@ RIGHT_CARD_H = 110
 DOCK_SQUARE = 62
 DOCK_PAD = 10
 
-URDU = str(ROOT / "app/assets/fonts/HashmiNastaleeq-Regular.ttf")
+URDU = str(ROOT / "app/android/app/src/main/res/font/hashmi_nastaleeq.ttf")
 ARABIC = str(ROOT / "app/assets/fonts/Amiri-Regular.ttf")
 LATIN = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 LATIN_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

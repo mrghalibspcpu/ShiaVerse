@@ -34,6 +34,23 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Flutter, the Quran WebView and RemoteViews all read the very same
+        // unmodified font resource; it must not also be packed as a Flutter asset.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shiaai.app/font")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "readHashmi") {
+                    result.notImplemented()
+                } else {
+                    Thread {
+                        try {
+                            val bytes = resources.openRawResource(R.font.hashmi_nastaleeq).use { it.readBytes() }
+                            Handler(Looper.getMainLooper()).post { result.success(bytes) }
+                        } catch (e: Exception) {
+                            Handler(Looper.getMainLooper()).post { result.error("font", e.message, null) }
+                        }
+                    }.start()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.shiaai.app/widget")
             .setMethodCallHandler { call, result ->
                 if (call.method == "refresh") {

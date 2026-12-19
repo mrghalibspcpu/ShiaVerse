@@ -26,6 +26,7 @@ import 'screens/tasbeeh_screen.dart';
 import 'screens/xplore_xtra_screen.dart';
 import 'services/community_stats.dart';
 import 'services/app_updates.dart';
+import 'services/hashmi_font.dart';
 import 'services/prayer_controller.dart';
 import 'services/prayer_scope.dart';
 import 'services/tasbeeh_controller.dart';
@@ -41,6 +42,7 @@ const String _kDarkDefaultKey = 'dark_default_applied_v2';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadHashmiFont();
   await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light.copyWith(

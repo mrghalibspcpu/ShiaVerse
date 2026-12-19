@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../services/hashmi_font.dart';
+
 /// Sada-e-Quran is the only page that permits both portrait and landscape.
 class RecitationScreen extends StatefulWidget {
   const RecitationScreen({super.key});
@@ -33,9 +35,9 @@ class _RecitationScreenState extends State<RecitationScreen> {
 
   Future<void> _load() async {
     final template = await rootBundle.loadString('assets/recitation/sadae_quran.html');
-    final font = await rootBundle.load('assets/fonts/HashmiNastaleeq-Regular.ttf');
+    final font = await readHashmiFont();
     if (!mounted || _leaving) return;
-    final data = base64Encode(font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes));
+    final data = base64Encode(font);
     final html = template.replaceFirst('HASHMI_FONT_DATA', 'data:font/ttf;base64,$data');
     await _web.loadHtmlString(html, baseUrl: 'https://api.alquran.cloud/');
   }
