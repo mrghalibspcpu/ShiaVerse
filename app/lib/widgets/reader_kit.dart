@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_theme.dart';
+import '../device_profile.dart';
 import '../library_repository.dart';
 import '../models.dart';
 import '../text_utils.dart' show searchMatchRanges;
@@ -64,6 +65,14 @@ class ReaderPreferences {
         script: script ?? this.script,
         bookKey: bookKey,
       );
+
+  /// The scale the readers actually paint with: the reader's own choice from
+  /// «حروف کا سائز» multiplied by the tablet boost. On a phone this is exactly
+  /// [fontScale]; on a tablet the matn, its translation and the notes are
+  /// 18 % larger without touching the saved preference, so the slider still
+  /// shows the reader's real choice and can bring it back down.
+  double get effectiveScale =>
+      (fontScale * DeviceProfile.textBoost).clamp(0.85, 2.2).toDouble();
 
   /// True while the Arabic matn is drawn.
   bool get arabicVisible => script != 'urdu';

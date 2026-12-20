@@ -523,7 +523,7 @@ class _DuaReaderScreenState extends State<DuaReaderScreen> with ReaderDisplayMod
                 line.urdu,
                 query: widget.searchQuery,
                 scrollToMatch: _matchIndex >= 0 && _lines[_matchIndex].recordId == line.recordId,
-                style: TextStyle(fontSize: 15.5 * _preferences.fontScale, color: textColor),
+                style: TextStyle(fontSize: 15.5 * _preferences.effectiveScale, color: textColor),
               ),
             ),
           ],
@@ -544,7 +544,7 @@ class _DuaReaderScreenState extends State<DuaReaderScreen> with ReaderDisplayMod
               query: widget.searchQuery,
               scrollToMatch: _matchIndex >= 0 && _lines[_matchIndex].recordId == line.recordId,
               arabic: true,
-              style: TextStyle(fontSize: 24 * _preferences.fontScale, height: 1.85, color: textColor),
+              style: TextStyle(fontSize: 24 * _preferences.effectiveScale, height: 1.85, color: textColor),
             ),
           if (showArabic && showUrdu) const SizedBox(height: 6),
           if (showUrdu)
@@ -553,7 +553,7 @@ class _DuaReaderScreenState extends State<DuaReaderScreen> with ReaderDisplayMod
               query: widget.searchQuery,
               scrollToMatch: _matchIndex >= 0 && _lines[_matchIndex].recordId == line.recordId && searchMatchRanges(line.arabic, widget.searchQuery).isEmpty,
               style: TextStyle(
-                fontSize: 16.5 * _preferences.fontScale,
+                fontSize: 16.5 * _preferences.effectiveScale,
                 height: 1.6,
                 color: textColor.withValues(alpha: 0.88),
               ),

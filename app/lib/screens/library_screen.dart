@@ -1305,7 +1305,7 @@ class _ReaderScreenState extends State<ReaderScreen> with ReaderDisplayMode<Read
                         book: widget.book,
                         passage: _passages[index],
                         palette: palette,
-                        fontScale: _preferences.fontScale,
+                        fontScale: _preferences.effectiveScale,
                         // Encyclopaedia articles are Urdu prose; the
                         // Arabic-only reader option would leave them blank.
                         script: widget.book.source == CorpusSource.encyclopedia

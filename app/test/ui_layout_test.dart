@@ -62,7 +62,12 @@ void main() {
     }
 
     await load(kUrduFont, 'android/app/src/main/res/font/hashmi_nastaleeq.ttf');
-    await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
+    // The app's own Arabic face; Amiri stands in only if it is missing.
+    if (File('assets/fonts/HashmiQalmiArabic-Regular.ttf').existsSync()) {
+      await load(kArabicFont, 'assets/fonts/HashmiQalmiArabic-Regular.ttf');
+    } else {
+      await load(kArabicFont, 'assets/fonts/Amiri-Regular.ttf');
+    }
     // The phone's sans face is not available in tests; Amiri's Latin digits
     // have about the same width.
     await load(kDigitFont, 'assets/fonts/Amiri-Regular.ttf');
@@ -232,6 +237,7 @@ void main() {
       final prayerRowBottom = tester.getRect(find.byKey(const ValueKey<String>('home-prayer-row'))).bottom;
       expect(prayerBottom - prayerRowBottom, lessThan(10), reason: 'prayers belong at the foot of the sky');
       final momentBottom = tester.getRect(find.byKey(const ValueKey<String>('home-moment-card'))).bottom;
+      expect(find.byKey(const ValueKey<String>('home-moment-share')), findsOneWidget);
       final dialRect = tester.getRect(find.byKey(const ValueKey<String>('home-tasbeeh')));
       final dialTop = dialRect.top;
       expect(dialTop - momentBottom, lessThan(14), reason: 'moment card should meet the dial');
@@ -355,6 +361,12 @@ void main() {
       final fifth = tester.getRect(find.byKey(const ValueKey<String>('home-section-encyclopedia')));
       expect(search.bottom, closeTo(fifth.bottom, 0.1));
       expect(tester.getRect(find.byType(HomeDockBar)).top - search.bottom, lessThan(10));
+      // Edge to edge: on a tablet the 360 dp canvas is stretched until it
+      // touches both sides of the window, never left floating with a band of
+      // empty gradient beside it.
+      final canvas = tester.getRect(find.byKey(const ValueKey<String>('home-canvas')));
+      expect(canvas.left, closeTo(0, 0.5));
+      expect(canvas.right, closeTo(width, 0.5));
       expect(tester.takeException(), isNull);
       await shoot(tester, 'home-${width.toInt()}');
       await finish(tester, prayer, tasbeeh);
@@ -950,9 +962,15 @@ void main() {
   });
 
   test('the moment card has built-in lines for a phone with no books', () {
+    // 1.34: the card and the launcher plate are a *hadith* of the moment, so
+    // the built-in pool has to survive the same filter the card applies.
+    final narrations = kFallbackMoments
+        .where((line) => line.kind.trim() != 'آیت')
+        .toList(growable: false);
+    expect(narrations.length, greaterThanOrEqualTo(3));
     expect(kFallbackMoments.length, greaterThanOrEqualTo(3));
     for (final line in kFallbackMoments) {
-      expect(line.kind, anyOf('آیت', 'حدیث'));
+      expect(line.kind, anyOf('آیت', 'حدیث', 'حکمت'));
       expect(line.arabic.trim(), isNotEmpty);
       expect(line.urdu.trim(), isNotEmpty);
       expect(line.source.trim(), isNotEmpty);

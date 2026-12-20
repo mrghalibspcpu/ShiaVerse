@@ -760,7 +760,7 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
                                   return MushafText(
                                     group: _mushafGroups[index],
                                     palette: palette,
-                                    fontScale: _preferences.fontScale,
+                                    fontScale: _preferences.effectiveScale,
                                     onVerseTap: _showVerseSheet,
                                   );
                                 },
@@ -777,7 +777,7 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
                           padding: const EdgeInsets.fromLTRB(14, 8, 14, 112),
                           itemCount: _verses.length + (widget.bismillah ? 1 : 0) + 1,
                           itemBuilder: (context, index) {
-                            if (widget.bismillah && index == 0) return _Bismillah(scale: _preferences.fontScale, color: palette.accent);
+                            if (widget.bismillah && index == 0) return _Bismillah(scale: _preferences.effectiveScale, color: palette.accent);
                             if (index - (widget.bismillah ? 1 : 0) >= _verses.length) {
                                     return _verseFooter();
                             }
@@ -785,7 +785,7 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
                             return PassageCard(
                               key: ValueKey('quran-${verse.recordId}'),
                               library: widget.library, book: _book, passage: verse,
-                              palette: palette, fontScale: _preferences.fontScale,
+                              palette: palette, fontScale: _preferences.effectiveScale,
                               script: widget.searchQuery.isEmpty ? _preferences.script : 'both',
                               searchQuery: widget.searchQuery,
                               focusMatch: verse.recordId == widget.initialRecordId,
@@ -813,7 +813,7 @@ class _QuranVerseListState extends State<_QuranVerseList> with ReaderDisplayMode
       builder: (_) => _QuranVerseSheet(
         verse: verse,
         palette: palette,
-        fontScale: _preferences.fontScale,
+        fontScale: _preferences.effectiveScale,
         surahTitle: widget.title,
       ),
     ));

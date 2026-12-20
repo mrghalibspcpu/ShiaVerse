@@ -441,7 +441,7 @@ class _BalaghaPassageListState extends State<_BalaghaPassageList> with ReaderDis
                             book: _book,
                             passage: passage,
                             palette: palette,
-                            fontScale: _preferences.fontScale,
+                            fontScale: _preferences.effectiveScale,
                             script: widget.searchQuery.isEmpty ? _preferences.script : 'both',
                             searchQuery: widget.searchQuery,
                             focusMatch: passage.recordId == widget.initialRecordId,

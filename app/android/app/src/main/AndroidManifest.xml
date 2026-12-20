@@ -31,6 +31,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/LaunchTheme"
@@ -58,16 +59,29 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_file_paths" />
         </provider>
+        <!-- The poster the share button just drew: read-only, for the chooser
+             and for whichever app the reader picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_file_paths" />
+        </provider>
         <receiver android:name=".AppUpdateReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter>
         </receiver>
         <receiver
             android:name=".MomentWidgetProvider"
             android:exported="true"
-            android:label="آیت / فرمانِ ساعت">
+            android:label="حدیثِ وقت">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.shiaai.app.ACTION_REFRESH_MOMENT" />
+                <!-- The fifteen-minute tick, and the two events that clear it. -->
+                <action android:name="com.shiaai.app.ACTION_MOMENT_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

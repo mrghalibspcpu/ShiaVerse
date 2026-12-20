@@ -17,20 +17,39 @@ class WeatherBadge extends StatefulWidget {
   State<WeatherBadge> createState() => _WeatherBadgeState();
 }
 
-class _WeatherBadgeState extends State<WeatherBadge> with SingleTickerProviderStateMixin {
+class _WeatherBadgeState extends State<WeatherBadge>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _animation = AnimationController(
     vsync: this, duration: const Duration(seconds: 4),
   )..repeat();
   Timer? _refresh;
+  Timer? _retry;
   double? _temperature;
   int? _code;
   int _generation = 0;
+  bool _loading = false;
+
+  /// While the badge has no reading, it asks again this often. That is how the
+  /// temperature appears by itself the moment the phone is back online —
+  /// without the reader reopening the app or waiting for a 15-minute tick.
+  static const Duration _retryWhileOffline = Duration(seconds: 20);
+  static const Duration _refreshEvery = Duration(minutes: 15);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
-    _refresh = Timer.periodic(const Duration(minutes: 15), (_) => unawaited(_load()));
+    _refresh = Timer.periodic(_refreshEvery, (_) => unawaited(_load()));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back to the app counts as a fresh attempt: the phone may have
+    // joined a network while the app was in the background.
+    if (state == AppLifecycleState.resumed && _temperature == null) {
+      unawaited(_load());
+    }
   }
 
   @override
@@ -44,6 +63,8 @@ class _WeatherBadgeState extends State<WeatherBadge> with SingleTickerProviderSt
   }
 
   Future<void> _load() async {
+    if (_loading) return;
+    _loading = true;
     final generation = ++_generation;
     try {
       final uri = Uri.https('api.open-meteo.com', '/v1/forecast', <String, String>{
@@ -59,11 +80,23 @@ class _WeatherBadgeState extends State<WeatherBadge> with SingleTickerProviderSt
       final code = (current['weather_code'] as num).toInt();
       if (!temperature.isFinite) throw const FormatException('invalid temperature');
       if (mounted && generation == _generation) {
+        _retry?.cancel();
+        _retry = null;
         setState(() { _temperature = temperature; _code = code; });
       }
     } catch (_) {
       // Do not leave an old temperature pretending to be a current reading.
-      if (mounted && generation == _generation) setState(() { _temperature = null; _code = null; });
+      if (mounted && generation == _generation) {
+        setState(() { _temperature = null; _code = null; });
+        // Offline, or the request timed out: try again shortly, so the
+        // reading shows up as soon as there is a connection.
+        _retry?.cancel();
+        _retry = Timer(_retryWhileOffline, () {
+          if (mounted) unawaited(_load());
+        });
+      }
+    } finally {
+      _loading = false;
     }
   }
 
@@ -71,6 +104,8 @@ class _WeatherBadgeState extends State<WeatherBadge> with SingleTickerProviderSt
   void dispose() {
     _generation++;
     _refresh?.cancel();
+    _retry?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _animation.dispose();
     super.dispose();
   }

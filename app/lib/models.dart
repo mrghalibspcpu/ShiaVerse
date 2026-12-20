@@ -591,6 +591,18 @@ const List<MomentPassage> kFallbackMoments = <MomentPassage>[
     urdu: 'بہترین عبادت وہ ہے جو چھپ کر کی جائے۔',
     source: 'الکافی',
   ),
+  MomentPassage(
+    kind: 'حدیث',
+    arabic: 'قَالَ رَسُولُ اللَّهِ ﷺ: خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ',
+    urdu: 'لوگوں میں سب سے بہتر وہ ہے جو لوگوں کو سب سے زیادہ نفع پہنچائے۔',
+    source: 'حدیثِ نبوی ﷺ',
+  ),
+  MomentPassage(
+    kind: 'حکمت',
+    arabic: 'قَالَ عَلِيٌّ عَلَيْهِ السَّلَامُ: قِيمَةُ كُلِّ امْرِئٍ مَا يُحْسِنُ',
+    urdu: 'ہر شخص کی قدر اتنی ہے جتنا وہ اچھی طرح کرتا ہے۔',
+    source: 'نہج البلاغہ — حکمت',
+  ),
 ];
 
 /// One surah row from `ChapterProperty`.

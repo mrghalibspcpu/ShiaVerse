@@ -24,6 +24,7 @@ import '../services/prayer_controller.dart';
 import '../services/prayer_locations.dart' show LocationSource;
 import '../services/prayer_scope.dart';
 import '../services/tasbeeh_controller.dart';
+import 'share_poster.dart';
 import 'sky_backdrop.dart';
 import 'sky_card_theme.dart';
 import 'weather_badge.dart';
@@ -56,6 +57,23 @@ const double _rightWidth = 96;
 
 /// The dashboard and its dock share this width cap and the same edge inset.
 const double _maxScale = 1.45;
+
+/// A tablet portrait window is far wider than the 360 dp phone canvas, so the
+/// phone's 1.45 cap would leave an empty band down both sides of the home
+/// screen. Above the tablet breakpoint the canvas is allowed to grow until it
+/// touches both edges: the same fifteen containers, edge to edge, never a
+/// short drawing floating in the middle of a big screen.
+const double _tabletMaxScale = 2.8;
+
+/// The scale at which the 360 dp home canvas is painted inside [width] x
+/// [height]. Height always wins when the window is short, so the two columns
+/// and the search bar keep sharing a baseline on every screen.
+double homeCanvasScale(double width, double height) {
+  if (!width.isFinite || width <= 0) return 1;
+  if (!height.isFinite || height <= 0) return 1;
+  final widthCap = width >= 600 ? _tabletMaxScale : _maxScale;
+  return math.min(math.min(width / _canvasWidth, widthCap), height / 500);
+}
 
 /// One of the five collections on the dashboard — containers 3 to 7 — and
 /// where it opens.
@@ -199,9 +217,13 @@ class HomeDockBar extends StatelessWidget {
             maxScaleFactor: 1.1,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final width = math.min(constraints.maxWidth, _canvasWidth * _maxScale);
+                // The dock is the dashboard's width: on a tablet it stretches
+                // to the same two edges instead of stopping at the phone cap.
+                final tablet = constraints.maxWidth >= 600;
+                final dockCap = tablet ? _tabletMaxScale : _maxScale;
+                final width = math.min(constraints.maxWidth, _canvasWidth * dockCap);
                 final scale = width / _canvasWidth;
-                final iconHeight = 76.0 * math.min(scale, 1.25);
+                final iconHeight = 76.0 * math.min(scale, tablet ? 1.5 : 1.25);
                 return Align(
                   heightFactor: 1,
                   alignment: Alignment.topCenter,
@@ -436,10 +458,7 @@ class HomeDashboard extends StatelessWidget {
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : _canvasWidth;
         final availableHeight = constraints.maxHeight.isFinite ? constraints.maxHeight : _canvasHeight;
-        final scale = math.min(
-          math.min(availableWidth / _canvasWidth, _maxScale),
-          availableHeight / 500,
-        );
+        final scale = homeCanvasScale(availableWidth, availableHeight);
         final designHeight = availableHeight / scale;
         return Align(
           alignment: Alignment.topCenter,
@@ -1246,9 +1265,10 @@ class _NowTag extends StatelessWidget {
 const Color _activeEmerald = Color(0xFF0E9AA7);
 const Color _activeEmeraldDeep = Color(0xFF0A6E62);
 
-/// 8 — **آیت / حدیثِ وقت**: one short verse with its translation, or a short
-/// narration from Mizan al-Hikmah, rolled once per app start and changed by the
-/// button at its end.
+/// 8 — **حدیثِ وقت**: a short hadith (Ghurar al-Hikam, Waseelat al-Hikmah, or a
+/// hadith book the reader has downloaded) with its translation. The line is
+/// drawn at random, changes itself every fifteen minutes, and can be shared as
+/// a finished poster with the button beside it.
 class _MomentCard extends StatefulWidget {
   const _MomentCard({required this.library});
 
@@ -1258,9 +1278,14 @@ class _MomentCard extends StatefulWidget {
   State<_MomentCard> createState() => _MomentCardState();
 }
 
+/** How often the card moves on by itself: fifteen minutes, the same cadence as
+/// the launcher widget. */
+const Duration kMomentAutoAdvance = Duration(minutes: 15);
+
 class _MomentCardState extends State<_MomentCard> {
   List<MomentPassage> _lines = const <MomentPassage>[];
   int _index = 0;
+  Timer? _auto;
 
   /// A fresh install opens the home screen before the repository has finished
   /// scanning the books, and downloading a book changes the answer later. The
@@ -1276,12 +1301,18 @@ class _MomentCardState extends State<_MomentCard> {
     super.initState();
     widget.library.catalogVersion.addListener(_onCatalogChanged);
     unawaited(_roll());
+    // A fresh hadith every fifteen minutes, without the reader touching the
+    // card: the same rule as the launcher plate, so the two never disagree.
+    _auto = Timer.periodic(kMomentAutoAdvance, (_) {
+      if (mounted) unawaited(_roll(advance: true));
+    });
   }
 
   @override
   void dispose() {
     widget.library.catalogVersion.removeListener(_onCatalogChanged);
     _retry?.cancel();
+    _auto?.cancel();
     super.dispose();
   }
 
@@ -1291,11 +1322,17 @@ class _MomentCardState extends State<_MomentCard> {
     unawaited(_roll());
   }
 
-  Future<void> _roll() async {
+  /// Pulls a fresh batch of hadith lines.
+  ///
+  /// [advance] is the fifteen-minute tick: the pool is re-read from the books
+  /// (which is random) and a random line of it is shown, so the reader sees a
+  /// different hadith each time the card moves on. Without it the opening line
+  /// follows the clock, which keeps the card steady inside one session.
+  Future<void> _roll({bool advance = false}) async {
     _retry?.cancel();
     _retry = null;
     final lines = await widget.library
-        .momentPassages(limit: 12)
+        .momentPassages(limit: 12, hadithOnly: true)
         .catchError((Object _) => const <MomentPassage>[]);
     if (!mounted) return;
     if (lines.isEmpty) {
@@ -1304,18 +1341,22 @@ class _MomentCardState extends State<_MomentCard> {
       if (!widget.library.isInitialized && _attempt < 8) {
         _attempt++;
         _retry = Timer(Duration(milliseconds: 400 * _attempt), () {
-          if (mounted) unawaited(_roll());
+          if (mounted) unawaited(_roll(advance: advance));
         });
       }
       return;
     }
     setState(() {
       _lines = lines;
-      // "Of the moment": the opening line follows the clock, so the card has
-      // moved on by the time the reader comes back after a few hours, while a
-      // single session still opens on the same line.
-      final slot = DateTime.now().hour * 60 + DateTime.now().minute;
-      _index = slot % lines.length;
+      if (advance) {
+        _index = math.Random().nextInt(lines.length);
+      } else {
+        // "Of the moment": the opening line follows the clock, so the card has
+        // moved on by the time the reader comes back after a few hours, while a
+        // single session still opens on the same line.
+        final slot = DateTime.now().hour * 60 + DateTime.now().minute;
+        _index = slot % lines.length;
+      }
     });
   }
 
@@ -1347,7 +1388,11 @@ class _MomentCardState extends State<_MomentCard> {
   @override
   Widget build(BuildContext context) {
     final palette = DashboardPalette.of(context);
-    final source = _lines.isEmpty ? kFallbackMoments : _lines;
+    // The card is a hadith of the moment, so even the built-in lines it falls
+    // back to (nothing downloaded yet) are narrations, never ayat.
+    final source = _lines.isEmpty
+        ? kFallbackMoments.where((line) => line.kind.trim() != 'آیت').toList(growable: false)
+        : _lines;
     final line = source[_index % source.length];
     // Hidayat al-Ilm arrives as Urdu only (it is already a translation), so
     // the card drops the Arabic row and gives the sentence the freed space.
@@ -1447,22 +1492,53 @@ class _MomentCardState extends State<_MomentCard> {
                 ),
               ),
               const SizedBox(width: 6),
+              // Two small keys on the card's outer edge: share (a poster) and
+              // next (another hadith). The box scales down instead of
+              // overflowing when a short screen gives the card its minimum
+              // height.
               Center(
-                child: Tooltip(
-                  message: 'دوسری آیت یا حدیث',
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: _next,
-                    child: Container(
-                      width: 26,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.32),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: palette.gold.withValues(alpha: 0.6)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Tooltip(
+                        message: 'شیئر کریں',
+                        child: InkWell(
+                          key: const ValueKey<String>('home-moment-share'),
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () => unawaited(showMomentPoster(context, line)),
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.32),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: palette.gold.withValues(alpha: 0.6)),
+                            ),
+                            child: Icon(Icons.share_rounded, size: 13, color: palette.momentInk),
+                          ),
+                        ),
                       ),
-                      child: Icon(Icons.chevron_left, size: 20, color: palette.momentInk),
-                    ),
+                      const SizedBox(height: 3),
+                      Tooltip(
+                        message: 'دوسری حدیث',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: _next,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.32),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: palette.gold.withValues(alpha: 0.6)),
+                            ),
+                            child: Icon(Icons.chevron_left, size: 17, color: palette.momentInk),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -1,9 +1,17 @@
 # The launcher widget — a plate that fits the cell (1.24)
 
-The home-screen widget is the app's smallest surface: one verse, its
+The home-screen widget is the app's smallest surface: one hadith, its
 reference, and a button that asks for the next one. It is drawn entirely in
 Android drawables and filled by `MomentWidgetProvider`, so it works without
 the app running and without a network.
+
+> **Since 1.34** the plate is **حدیثِ وقت**: the provider reads the hadith books
+> on the phone (`hakam.db`, `hidaya.db`, then the app's cache), never
+> `quran.db`, and a self-re-arming `AlarmManager` tick gives it a new narration
+> **every 15 minutes** — the platform's own `updatePeriodMillis` cannot go below
+> 30 minutes, so that value is only the fallback. The tick is re-armed after a
+> reboot and after an app update.
+
 
 ## Two plates, one provider
 

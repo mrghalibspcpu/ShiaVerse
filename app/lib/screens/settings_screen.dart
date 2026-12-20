@@ -5,9 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_theme.dart';
 import '../data_installer.dart';
+import '../device_profile.dart';
 import '../data_packages.dart';
 import '../library_repository.dart';
 import '../models.dart';
+import '../services/app_updates.dart';
 import '../widgets/reader_kit.dart';
 import 'data_screen.dart';
 
@@ -50,11 +52,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _verifying = false;
   String? _status;
   bool _statusError = false;
+  /// The version Android reports for the installed APK, e.g. `1.34.0 (10058)`.
+  /// Read from the package manager, never written into the code, so this card
+  /// cannot keep showing an old version after an update.
+  String? _versionInfo;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(_loadVersion());
+  }
+
+  Future<void> _loadVersion() async {
+    final info = await AppUpdates().versionInfo();
+    if (mounted) setState(() => _versionInfo = info);
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: JustifiedText(message)));
+  }
+
+  /// Asks GitHub for a newer release on demand. The home screen already checks
+  /// once per launch; this is for a reader who wants to try again after a
+  /// failed download.
+  Future<void> _checkForUpdate() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final release = await AppUpdates().check();
+      if (!mounted) return;
+      if (release == null) {
+        _snack('آپ کے پاس تازہ ترین ورژن موجود ہے۔');
+        return;
+      }
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('نیا ورژن دستیاب ہے'),
+          content: Text(
+            'ShiaVerse ${release.version} دستیاب ہے '
+            '(${(release.size / (1024 * 1024)).toStringAsFixed(0)} MB ڈاؤن لوڈ)۔ '
+            'اپ ڈیٹ پس منظر میں ہو گی اور مکمل ہونے پر اطلاع ملے گی۔',
+          ),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('بعد میں')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('اپ ڈیٹ')),
+          ],
+        ),
+      );
+      if (go == true) {
+        await AppUpdates().start(release);
+        _snack('اپ ڈیٹ پس منظر میں ڈاؤن لوڈ ہو رہی ہے۔ مکمل ہونے پر اطلاع کھولیں۔');
+      }
+    } catch (_) {
+      _snack('اپ ڈیٹ کی جانچ نہیں ہو سکی — انٹرنیٹ چیک کریں۔');
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
   }
 
   Future<void> _load() async {
@@ -296,6 +353,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: (value) => setState(() => _fontScale = value),
                   onChangeEnd: _saveFont,
                 ),
+                if (DeviceProfile.isTablet)
+                  JustifiedText(
+                    'ٹیبلٹ پر کتابوں کا متن اٹھارہ فیصد (۱۸٪) بڑا دکھایا جاتا ہے، تاکہ دور سے پڑھنے میں آسانی رہے؛ '
+                    'یہی سلائیڈر اس پر لاگو ہوتا ہے، اس لیے چھوٹا چاہیں تو یہیں سے کم کر لیں۔',
+                    style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
                 const SizedBox(height: 8),
                 JustifiedText('ڈیفالٹ متن'),
                 const SizedBox(height: 8),
@@ -422,6 +485,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: _showSources,
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 26),
+                const _SectionTitle('اپ ڈیٹ'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            const Icon(Icons.system_update_rounded),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: JustifiedText(
+                                'نصب شدہ ورژن: ${_versionInfo ?? '…'}',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        JustifiedText(
+                          'یہ ورژن اینڈرائیڈ کے پیکیج مینیجر سے پڑھا جاتا ہے، اس لیے اپ ڈیٹ کے بعد ہمیشہ نیا ہی دکھے گا۔ '
+                          'اپ ڈیٹ صرف اسی ایپ کی ریلیز سے آتی ہے اور اس میں صرف آپ کے فون کے پروسیسر والی فائل (تقریباً آدھا سائز) ڈاؤن لوڈ ہوتی ہے۔',
+                          style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          key: const ValueKey<String>('settings-check-update'),
+                          onPressed: _checkingUpdate || !AppUpdates.supported ? null : () => unawaited(_checkForUpdate()),
+                          icon: _checkingUpdate
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.refresh_rounded, size: 18),
+                          label: const JustifiedText('اپ ڈیٹ چیک کریں', style: TextStyle(fontSize: 14)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 26),

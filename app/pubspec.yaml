@@ -2,8 +2,10 @@ name: shiaverse
 publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
-# 1.32.2 release (10049) so this APK installs as an update without uninstalling.
-version: 1.33.7+10057
+# 1.33.7 release (10057) so this APK installs as an update without uninstalling.
+# Bump BOTH parts on every published build: an update that keeps the old
+# versionName is why "About" appeared to show the previous version.
+version: 1.34.0+10058
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -96,9 +98,8 @@ flutter:
     # scripts/build_city_index.py.
     - assets/geo/cities.tsv.gz
   fonts:
-    - family: AlQalamQuranMajeedWeb
+    # The Arabic face every ayah, hadith and dua is drawn in. It replaces the
+    # old AlQalam Quran Majeed Web face, which is no longer bundled at all.
+    - family: HashmiQalmiArabic
       fonts:
-        - asset: assets/fonts/AlQalamQuranMajeedWeb.ttf
-    - family: Amiri
-      fonts:
-        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/HashmiQalmiArabic-Regular.ttf

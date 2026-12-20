@@ -2246,13 +2246,25 @@ class LibraryRepository {
   /// shows its built-in lines) or when a book cannot be opened. Whatever was
   /// fetched is also written for the home-screen widget, which cannot open the
   /// Flutter database itself until this process has run once.
-  Future<List<MomentPassage>> momentPassages({int limit = 6, math.Random? random}) async {
+  /// Short lines for the **حدیثِ وقت** card and the launcher plate.
+  ///
+  /// [hadithOnly] is what the home card and the widget ask for since 1.34: the
+  /// card is a *hadith* of the moment, drawn at random from the hadith books,
+  /// never a Quran verse. The ayah pool stays available (the daily lesson and
+  /// the readers use it) for a caller that wants both.
+  Future<List<MomentPassage>> momentPassages({
+    int limit = 6,
+    math.Random? random,
+    bool hadithOnly = false,
+  }) async {
     if (!_initialized || limit <= 0) return const <MomentPassage>[];
     final lines = <MomentPassage>[];
     final quran = BookDefinition.bookFor(CorpusSource.quran);
     final ghurar = BookDefinition.byKey('hakam');
     final hidaya = BookDefinition.byKey('hidaya');
-    if (quran != null && isInstalled(quran)) lines.addAll(await _quranMoments(quran, limit));
+    if (!hadithOnly && quran != null && isInstalled(quran)) {
+      lines.addAll(await _quranMoments(quran, limit));
+    }
     if (ghurar != null && isInstalled(ghurar)) lines.addAll(await _hadithMoments(ghurar, limit));
     if (hidaya != null && isInstalled(hidaya)) lines.addAll(await _hidayaMoments(hidaya, limit));
     lines.shuffle(random ?? math.Random());
@@ -2275,10 +2287,16 @@ class LibraryRepository {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('widget_db_dir', _databaseDirectory);
+      // The launcher plate is a hadith of the moment: ayat are filtered out
+      // here as well as in the provider, so a cache written by an older build
+      // cannot put a verse back on the widget.
+      final hadith = lines
+          .where((line) => line.kind.trim() != 'آیت')
+          .toList(growable: false);
       await prefs.setString(
         'widget_moments',
         jsonEncode(<Map<String, String>>[
-          for (final line in lines)
+          for (final line in (hadith.isEmpty ? lines : hadith))
             <String, String>{
               'text': line.urdu.trim().isNotEmpty ? line.urdu.trim() : line.arabic.trim(),
               'reference': line.source,

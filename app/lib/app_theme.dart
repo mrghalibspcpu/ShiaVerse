@@ -8,7 +8,9 @@ const Color kForestDark = Color(0xFF0E3B34);
 const Color kGold = Color(0xFFC59A50);
 const Color kInk = Color(0xFF1D2925);
 const String kUrduFont = 'HashmiNastaleeq';
-const String kArabicFont = 'AlQalamQuranMajeedWeb';
+/// The Arabic matn face: Syed Sakhir Hashmi's own Hashmi Qalmi Arabic, the
+/// only Arabic font the app ships (the old AlQalam Quran Majeed face is gone).
+const String kArabicFont = 'HashmiQalmiArabic';
 const String kUrduFontPreference = 'urdu_font_family';
 final ValueNotifier<String> urduFont = ValueNotifier<String>(kUrduFont);
 

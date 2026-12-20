@@ -1,6 +1,39 @@
 # ShiaVerse
 
-## Current release: 1.32.0+10047
+## Current release: 1.34.0+10058
+
+**کردار** — 1.34 is the owner's font, a taller phone-shaped screen, a hadith
+plate that changes itself, and an update that is half the size:
+
+* **Hashmi Qalmi Arabic** (`HashmiQalmiArabic-Regular.ttf`, the owner's own
+  file) is now the app's only Arabic face. The retired AlQalam Quran Majeed
+  face and its asset entry are gone from the repository and from the APK.
+* **Portrait everywhere, edge to edge on a tablet.** Phone and tablet are both
+  locked to portrait, and the home dashboard now stretches to both side edges
+  of a tablet window instead of stopping at the phone's 1.45x width cap. Book
+  text (matn, tarjuma, notes) is 18 % larger on a tablet only; the reader's own
+  «حروف کا سائز» slider still multiplies on top.
+* **The screens cannot be lifted out.** `FLAG_SECURE` blocks screenshots,
+  screen recording and the recent-apps thumbnail, USB WebView inspection is
+  off, and the release is built with `--obfuscate --split-debug-info`.
+* **حدیثِ وقت** replaces آیتِ وقت on the launcher plate and on the home card:
+  a random hadith from the phone's hadith books, changed every 15 minutes by a
+  self-re-arming alarm (Android's own AppWidget period cannot go below 30).
+* **Share as a poster.** The share icon beside the card's heading draws a
+  1080 x 1350 wallpaper — gold frame, the matn in Hashmi Qalmi Arabic, its
+  Urdu tarjuma, the reference and the ShiaVerse mark — and hands it to the
+  system share sheet.
+* **The temperature arrives with the network.** While the badge has no reading
+  it retries every 20 seconds and on every app resume, so it fills in on its
+  own as soon as the phone is online.
+* **Faster updates, honest version.** The in-app updater downloads the split
+  for the phone's own CPU (≈ half the bytes of the universal APK), and
+  Settings › اپ ڈیٹ shows the version and versionCode read straight from the
+  package manager, never a constant.
+
+See [`docs/shiaverse-1-34-update.md`](docs/shiaverse-1-34-update.md).
+
+## Historical release: 1.32.0+10047
 
 **عیون اخبار الرضا (ع)** returns with a repaired Urdu text — correct salawat and
 salam on every name, wrong «رضی اللہ عنہ/رحمہ اللہ» uses fixed, and concrete

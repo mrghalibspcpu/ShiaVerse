@@ -1,5 +1,6 @@
 package com.shiaai.app
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -7,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
+import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -14,21 +16,37 @@ import org.json.JSONArray
 import java.io.File
 import kotlin.random.Random
 
-/** A genuinely useful Android launcher widget; refreshes on the platform's
- * hourly AppWidget schedule and can also be advanced with its refresh button.
+/** **حدیثِ وقت** on the launcher: one hadith, with its source, changed by
+ * itself every fifteen minutes.
  *
  * The plate is cut for the cell the launcher gives it: a compact cell keeps a
- * shorter quote, its source, and the refresh button; a taller cell also shows
- * the next prayer and Hijri date. Resizing triggers a fresh layout selection,
- * and both layouts carry the same view ids.
+ * shorter narration, its source, and the refresh button; a taller cell also
+ * shows the next prayer and the Hijri date. Resizing triggers a fresh layout
+ * selection, and both layouts carry the same view ids.
  *
- * The line itself is fetched from the installed Quran and Ghurar al-Hikam
- * databases (and from the cache the app writes after it has opened them).
- * Built-in lines are only the last resort, for a phone that has not downloaded
- * either book yet. */
+ * The narration is read from the hadith books on the phone (Ghurar al-Hikam,
+ * Waseelat al-Hikmah, and the cache the app writes after it has opened them).
+ * Quran verses are deliberately never used here: this plate is a hadith.
+ * Built-in narrations are only the last resort, for a phone that has not
+ * downloaded a hadith book yet.
+ *
+ * Android's own AppWidget period cannot go below 30 minutes, so the fifteen
+ * minute cadence is an AlarmManager tick that re-arms itself — including after
+ * a reboot and after the app is updated. */
 class MomentWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { updateOne(context, manager, it, hourly = true) }
+        ids.forEach { updateOne(context, manager, it, stable = true) }
+        scheduleNext(context)
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        scheduleNext(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        cancelTick(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -40,16 +58,28 @@ class MomentWidgetProvider : AppWidgetProvider() {
         super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
         // Re-select the compact/full RemoteViews immediately after a resize;
         // otherwise launchers keep showing a layout sized for the old bounds.
-        updateOne(context, manager, appWidgetId, hourly = false)
+        updateOne(context, manager, appWidgetId, stable = false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action != ACTION_REFRESH) return
-        refreshAll(context)
+        when (intent.action) {
+            ACTION_REFRESH -> refreshAll(context)
+            // The fifteen-minute tick: a new hadith, then arm the next one.
+            ACTION_TICK -> {
+                refreshAll(context)
+                scheduleNext(context)
+            }
+            // A reboot or an app update drops every pending alarm.
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                refreshAll(context)
+                scheduleNext(context)
+            }
+        }
     }
 
-    private fun updateOne(context: Context, manager: AppWidgetManager, id: Int, hourly: Boolean) {
+    private fun updateOne(context: Context, manager: AppWidgetManager, id: Int, stable: Boolean) {
         // The launcher tells the widget how much room it has. A cell shorter
         // than a full row of text gets the compact plate.
         val options = manager.getAppWidgetOptions(id)
@@ -61,7 +91,9 @@ class MomentWidgetProvider : AppWidgetProvider() {
             if (compact) R.layout.moment_widget_small else R.layout.moment_widget,
         )
         val moments = loadMoments(context, compact)
-        val seed = if (hourly) System.currentTimeMillis() / HOUR_MS + id * 31L else System.nanoTime()
+        // Stable inside one fifteen-minute slot (a re-layout keeps the same
+        // narration), a new one on every tick of the clock.
+        val seed = if (stable) System.currentTimeMillis() / SLOT_MS + id * 31L else System.nanoTime()
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val key = "quote_$id"
         val previous = prefs.getInt(key, -1)
@@ -116,12 +148,57 @@ class MomentWidgetProvider : AppWidgetProvider() {
         else -> 17f
     }
 
-    private data class Moment(val text: String, val reference: String)
+    private data class Moment(
+        val text: String,
+        val reference: String,
+        val kind: String = "حدیث",
+    )
 
     companion object {
         private const val ACTION_REFRESH = "com.shiaai.app.ACTION_REFRESH_MOMENT"
+        private const val ACTION_TICK = "com.shiaai.app.ACTION_MOMENT_TICK"
         private const val PREFS_NAME = "moment_widget"
-        private const val HOUR_MS = 60L * 60L * 1000L
+
+        /** Fifteen minutes: how often the plate shows a different hadith. */
+        private const val SLOT_MS = 15L * 60L * 1000L
+        private const val TICK_REQUEST = 43821
+
+        /** Arms the next fifteen-minute tick. Android's AppWidget period
+         * cannot go below 30 minutes, hence the alarm. */
+        fun scheduleNext(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val pending = tickIntent(context)
+            val at = System.currentTimeMillis() + SLOT_MS
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    // Fires in Doze too; the platform rate-limits this to about
+                    // once every nine minutes, which a fifteen-minute tick
+                    // never trips.
+                    alarm.setAndAllowWhileIdle(AlarmManager.RTC, at, pending)
+                } else {
+                    @Suppress("DEPRECATION")
+                    alarm.set(AlarmManager.RTC, at, pending)
+                }
+            } catch (_: SecurityException) {
+                // Some vendor ROMs refuse exact alarms; the platform's own
+                // half-hourly update keeps the plate alive.
+            }
+        }
+
+        fun cancelTick(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            alarm.cancel(tickIntent(context))
+        }
+
+        private fun tickIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MomentWidgetProvider::class.java).setAction(ACTION_TICK)
+            return PendingIntent.getBroadcast(
+                context,
+                TICK_REQUEST,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
 
         /** Where the Flutter client keeps its own preferences, and the prefix
          * it puts on every key inside them. */
@@ -137,20 +214,22 @@ class MomentWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, MomentWidgetProvider::class.java))
             val provider = MomentWidgetProvider()
-            ids.forEach { provider.updateOne(context, manager, it, hourly = false) }
+            ids.forEach { provider.updateOne(context, manager, it, stable = false) }
         }
 
-        /** Quran first, then Ghurar al-Hikam. The app's cache fills any gap
-         * (a database the widget could not open). Built-in lines are last. */
+        /** Hadith first (Ghurar al-Hikam, then Waseelat al-Hikmah). The app's
+         * cache fills any gap (a database the widget could not open). Built-in
+         * narrations are last. A Quran verse is never used here. */
         private fun loadMoments(context: Context, compact: Boolean): List<Moment> {
-            // A compact plate receives shorter source lines; the full widget
-            // can show longer ayat/hadith with a proportionally smaller font.
+            // A compact plate receives shorter narrations; the full widget can
+            // show longer hadith with a proportionally smaller font.
             val maxCharacters = if (compact) 70 else 140
             val live = ArrayList<Moment>(24)
-            live += queryQuran(databaseFile(context, "quran.db"), maxCharacters)
-            live += queryGhurar(databaseFile(context, "hakam.db"), maxCharacters)
+            live += queryHadith(databaseFile(context, "hakam.db"), "غرر الحکم", maxCharacters)
+            live += queryHadith(databaseFile(context, "hidaya.db"), "وسیلۃ الحکم", maxCharacters)
             if (live.isNotEmpty()) return live
-            val cached = loadCached(context).filter { it.text.length <= maxCharacters }
+            val cached = loadCached(context)
+                .filter { it.kind != "آیت" && it.text.length <= maxCharacters }
             if (cached.isNotEmpty()) return cached
             return fallbackMoments.filter { it.text.length <= maxCharacters }.ifEmpty { fallbackMoments }
         }
@@ -168,30 +247,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
             return candidates.firstOrNull { it.isFile && it.length() > 1024L }
         }
 
-        private fun queryQuran(file: File?, maxCharacters: Int): List<Moment> {
-            if (file == null) return emptyList()
-            val sql = """
-                SELECT q.tr, q.Arabic, q.verse, q.chapter, COALESCE(cp.Name, '')
-                FROM Quran AS q
-                LEFT JOIN ChapterProperty AS cp ON cp.Id = q.chapter
-                WHERE LENGTH(COALESCE(q.tr, '')) BETWEEN 12 AND $maxCharacters
-                  AND LENGTH(COALESCE(q.Arabic, '')) BETWEEN 6 AND ${maxCharacters + 20}
-                ORDER BY RANDOM() LIMIT 12
-            """.trimIndent()
-            return query(file, sql) { cursor ->
-                val urdu = cursor.getString(0)?.trim().orEmpty()
-                val arabic = cursor.getString(1)?.trim().orEmpty()
-                val verse = cursor.getInt(2)
-                val chapter = cursor.getInt(3)
-                val arabicName = cursor.getString(4)?.trim().orEmpty()
-                val name = if (chapter in 1..URDU_SURAHS.size) URDU_SURAHS[chapter - 1] else arabicName
-                val text = urdu.ifBlank { arabic }
-                if (text.length < 8) null
-                else Moment(text, if (name.isBlank()) "قرآنِ کریم" else "قرآنِ کریم — سورہ $name، آیت $verse")
-            }
-        }
-
-        private fun queryGhurar(file: File?, maxCharacters: Int): List<Moment> {
+        private fun queryHadith(file: File?, label: String, maxCharacters: Int): List<Moment> {
             if (file == null) return emptyList()
             val sql = """
                 SELECT p.mean, p.txt, COALESCE(s.title, '')
@@ -199,18 +255,18 @@ class MomentWidgetProvider : AppWidgetProvider() {
                 LEFT JOIN Sections AS s ON s.Secid = p.Secid
                 WHERE LENGTH(COALESCE(p.mean, '')) BETWEEN 12 AND $maxCharacters
                   AND LENGTH(COALESCE(p.txt, '')) BETWEEN 6 AND ${maxCharacters + 20}
-                ORDER BY RANDOM() LIMIT 12
+                ORDER BY RANDOM() LIMIT 10
             """.trimIndent()
             return query(file, sql) { cursor ->
                 val urdu = cursor.getString(0)?.trim().orEmpty()
                 val arabic = cursor.getString(1)?.trim().orEmpty()
                 val section = cursor.getString(2)?.trim().orEmpty()
+                // The Urdu line is the translation the reader wants to read;
+                // the Arabic matn is the fallback when a book carries no
+                // translation for that narration.
                 val text = urdu.ifBlank { arabic }
                 if (text.length < 8) null
-                else Moment(
-                    text,
-                    if (section.isBlank()) "غرر الحکم" else "غرر الحکم — $section",
-                )
+                else Moment(text, if (section.isBlank()) label else "$label — $section")
             }
         }
 
@@ -253,7 +309,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
                         val text = item.optString("text").trim()
                         val reference = item.optString("reference").trim()
                         if (text.isEmpty()) continue
-                        add(Moment(text, reference.ifBlank { item.optString("kind") }))
+                        add(Moment(text, reference, item.optString("kind").ifBlank { "حدیث" }))
                     }
                 }
             } catch (_: Exception) {
@@ -261,33 +317,18 @@ class MomentWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // Shown only while neither book has been downloaded. Once quran.db or
-        // hakam.db is on the device the plate uses those, not these lines.
+        // Shown only while no hadith book has been downloaded. Once hakam.db or
+        // hidaya.db is on the device the plate uses those, not these lines.
         private val fallbackMoments = listOf(
-            Moment("بے شک اللہ صبر کرنے والوں کے ساتھ ہے۔", "قرآنِ کریم — البقرہ ۲:۱۵۳"),
-            Moment("اور تمہارا رب فرماتا ہے: مجھ سے دعا کرو، میں قبول کروں گا۔", "قرآنِ کریم — غافر ۴۰:۶۰"),
-            Moment("اللہ کے ذکر سے دل اطمینان پاتے ہیں۔", "قرآنِ کریم — الرعد ۱۳:۲۸"),
-            Moment("نیکی اور تقویٰ کے کاموں میں ایک دوسرے کی مدد کرو۔", "قرآنِ کریم — المائدہ ۵:۲"),
-            Moment("اور جو اللہ پر بھروسا کرے تو وہ اس کے لیے کافی ہے۔", "قرآنِ کریم — الطلاق ۶۵:۳"),
-            Moment("بے شک مشکل کے ساتھ آسانی ہے۔", "قرآنِ کریم — الشرح ۹۴:۶"),
-            Moment("علم مال سے بہتر ہے، کیونکہ علم تیری حفاظت کرتا ہے اور مال کی حفاظت تجھے کرنی پڑتی ہے۔", "غرر الحکم"),
+            Moment("لوگوں میں سب سے بہتر وہ ہے جو لوگوں کو سب سے زیادہ نفع پہنچائے۔", "حدیثِ نبوی ﷺ"),
+            Moment("ہر شخص کی قدر اتنی ہے جتنا وہ اچھی طرح کرتا ہے۔", "نہج البلاغہ — حکمت"),
+            Moment("علم ایک باعزت وراثت ہے۔", "غرر الحکم"),
+            Moment("بہترین عبادت وہ ہے جو چھپ کر کی جائے۔", "الکافی"),
             Moment("جو اپنے نفس کا محاسبہ کرتا ہے وہ نفع میں رہتا ہے، اور جو غافل رہتا ہے وہ نقصان میں۔", "غرر الحکم"),
+            Moment("علم مال سے بہتر ہے، کیونکہ علم تیری حفاظت کرتا ہے اور مال کی حفاظت تجھے کرنی پڑتی ہے۔", "غرر الحکم"),
+            Moment("دل کی درستی سے جسم کی درستی ہے، اور دل کی خرابی سے جسم کی خرابی۔", "بحار الانوار"),
+            Moment("جو اللہ کے لیے خاموش رہا، اس کا دل روشن ہوا۔", "غرر الحکم"),
         )
 
-        private val URDU_SURAHS = listOf(
-            "الفاتحہ", "البقرہ", "آل عمران", "النساء", "المائدہ", "الانعام", "الاعراف", "الانفال",
-            "التوبہ", "یونس", "ہود", "یوسف", "الرعد", "ابراہیم", "الحجر", "النحل", "بنی اسرائیل",
-            "الکہف", "مریم", "طٰہٰ", "الانبیاء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء",
-            "النمل", "القصص", "العنکبوت", "الروم", "لقمان", "السجدہ", "الاحزاب", "سبا", "فاطر",
-            "یٰس", "الصافات", "ص", "الزمر", "المؤمن", "حم السجدہ", "الشوری", "الزخرف", "الدخان",
-            "الجاثیہ", "الاحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاریات", "الطور", "النجم",
-            "القمر", "الرحمن", "الواقعہ", "الحدید", "المجادلہ", "الحشر", "الممتحنہ", "الصف", "الجمعہ",
-            "المنافقون", "التغابن", "الطلاق", "التحریم", "الملک", "القلم", "الحاقہ", "المعارج",
-            "نوح", "الجن", "المزمل", "المدثر", "القیامہ", "الانسان", "المرسلات", "النبا", "النازعات",
-            "عبس", "التکویر", "الانفطار", "المطففین", "الانشقاق", "البروج", "الطارق", "الاعلی",
-            "الغاشیہ", "الفجر", "البلد", "الشمس", "اللیل", "الضحی", "الم نشرح", "التین", "العلق",
-            "القدر", "البینہ", "الزلزلہ", "العادیات", "القارعہ", "التکاثر", "العصر", "الہمزہ",
-            "الفیل", "قریش", "الماعون", "الکوثر", "الکافرون", "النصر", "لہب", "الاخلاص", "الفلق", "الناس",
-        )
     }
 }

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_theme.dart';
 import 'data_installer.dart';
+import 'device_profile.dart';
 import 'library_repository.dart';
 import 'models.dart';
 import 'reader_navigation.dart';
@@ -42,6 +43,9 @@ const String _kDarkDefaultKey = 'dark_default_applied_v2';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Phone and tablet are both locked to portrait; measure the window first so
+  // the readers open at the tablet type size on the very first page.
+  DeviceProfile.measure();
   await loadHashmiFont();
   await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
