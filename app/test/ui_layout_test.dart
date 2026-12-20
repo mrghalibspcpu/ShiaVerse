@@ -40,6 +40,7 @@ import 'package:shiaverse/services/prayer_scope.dart';
 import 'package:shiaverse/services/tasbeeh_controller.dart';
 import 'package:shiaverse/widgets/home_dashboard.dart';
 import 'package:shiaverse/widgets/more_features.dart';
+import 'package:shiaverse/widgets/share_poster.dart';
 import 'package:shiaverse/screens/explore_screen.dart';
 
 /// Layout checks for the 1.12 home dashboard and readers and the screens around it on a
@@ -967,6 +968,46 @@ void main() {
     expect(find.text('چکوال'), findsOneWidget);
     expect(find.text('Chak Jhumra'), findsWidgets);
     await shoot(tester, 'location-picker');
+    await finish(tester, prayer, tasbeeh);
+  });
+
+  testWidgets('the share poster is a finished wallpaper, drawn in the app faces', (tester) async {
+    phone(tester);
+    final (prayer, tasbeeh) = await controllersAt(tester, localTime(21, 5));
+    const line = MomentPassage(
+      kind: 'حدیث',
+      arabic: 'قَالَ عَلِيٌّ عَلَيْهِ السَّلَامُ: الْعِلْمُ وِرَاثَةٌ كَرِيمَةٌ',
+      urdu: 'علم ایک باعزت وراثت ہے۔',
+      source: 'غرر الحکم',
+    );
+    await tester.pumpWidget(host(
+      prayer,
+      tasbeeh,
+      MaterialApp(
+        theme: buildDarkTheme(),
+        home: Scaffold(
+          body: Center(
+            child: FittedBox(
+              child: SizedBox(
+                width: kPosterWidth,
+                height: kPosterHeight,
+                child: const MomentPoster(line: line),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await settle(tester);
+    expect(find.byType(MomentPoster), findsOneWidget);
+    // The picture itself: the matn in the Arabic face, its Urdu tarjuma, the
+    // reference and the app's name, all on the poster.
+    expect(find.text('علم ایک باعزت وراثت ہے۔'), findsOneWidget);
+    expect(find.text('غرر الحکم'), findsOneWidget);
+    expect(find.text('ShiaVerse'), findsOneWidget);
+    expect(find.text('ShiaVerse ایپ سے'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await shoot(tester, 'moment-poster');
     await finish(tester, prayer, tasbeeh);
   });
 
