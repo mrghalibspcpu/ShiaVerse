@@ -1005,7 +1005,7 @@ void main() {
     expect(find.text('علم ایک باعزت وراثت ہے۔'), findsOneWidget);
     expect(find.text('غرر الحکم'), findsOneWidget);
     expect(find.text('ShiaVerse'), findsOneWidget);
-    expect(find.text('ShiaVerse ایپ سے'), findsOneWidget);
+    expect(find.text('شیعہ ورس ایپ سے شیئر کیا گیا'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await shoot(tester, 'moment-poster');
     await finish(tester, prayer, tasbeeh);
