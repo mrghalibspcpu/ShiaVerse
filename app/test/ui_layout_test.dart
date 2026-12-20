@@ -360,7 +360,16 @@ void main() {
       final search = tester.getRect(find.byKey(const ValueKey<String>('home-search')));
       final fifth = tester.getRect(find.byKey(const ValueKey<String>('home-section-encyclopedia')));
       expect(search.bottom, closeTo(fifth.bottom, 0.1));
-      expect(tester.getRect(find.byType(HomeDockBar)).top - search.bottom, lessThan(10));
+      // The canvas keeps its own 6 dp inset under the search bar, so the gap
+      // to the dock is that inset scaled — 6 px on a phone, ~13 px on a
+      // tablet, never a free-floating band.
+      final canvasScale =
+          tester.getRect(find.byKey(const ValueKey<String>('home-canvas'))).width / 360;
+      expect(
+        tester.getRect(find.byType(HomeDockBar)).top - search.bottom,
+        lessThanOrEqualTo(6 * canvasScale + 1),
+        reason: 'the dock sits directly on the canvas',
+      );
       // Edge to edge: on a tablet the 360 dp canvas is stretched until it
       // touches both sides of the window, never left floating with a band of
       // empty gradient beside it.
