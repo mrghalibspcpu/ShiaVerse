@@ -102,8 +102,8 @@ phone is online — no app restart, no 15-minute wait.
 * **Why it was slow.** The updater downloaded the 76 MB universal APK. It now
   asks the phone for `Build.SUPPORTED_ABIS`, and
   `selectAppUpdate(..., abis:)` picks `ShiaVerse-<version>-<abi>.apk` when the
-  release publishes it (~half the bytes); the universal APK remains the
-  fallback. `AppUpdate.start()` accepts the per-ABI URLs and still verifies the
+  release publishes it (79.3 MB for arm64 against 115.6 MB universal in
+  1.34.0); the universal APK remains the fallback. `AppUpdate.start()` accepts the per-ABI URLs and still verifies the
   SHA-256, the signature and a higher versionCode before installing.
 * Settings gained an **اپ ڈیٹ چیک کریں** button for a retry after a failed
   download.

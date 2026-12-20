@@ -20,9 +20,9 @@ class AppUpdateRelease {
 }
 
 /// The per-CPU files the release publishes, best first. Almost every phone is
-/// `arm64-v8a`; downloading that split instead of the universal APK is roughly
-/// half the bytes, which is the difference between a quick update and a slow
-/// one on a mobile connection.
+/// `arm64-v8a`; downloading that split instead of the universal APK is about a
+/// third fewer bytes (79 MB against 116 MB for 1.34.0), which is the
+/// difference between a quick update and a slow one on a mobile connection.
 const List<String> kUpdateAbis = <String>['arm64-v8a', 'armeabi-v7a', 'x86_64'];
 
 List<int>? _version(String value) {

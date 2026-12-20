@@ -192,7 +192,7 @@ class MomentPoster extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: SizedBox(
-                        width: 232,
+                        width: 252,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -364,8 +364,10 @@ class _PosterFooter extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
+            // All Urdu on one side: mixing the Latin wordmark into an RTL
+            // sentence made the bidi algorithm scramble it.
             Text(
-              'ShiaVerse ایپ سے',
+              'شیعہ ورس ایپ سے شیئر کیا گیا',
               textDirection: TextDirection.rtl,
               style: TextStyle(
                 fontFamily: urduFont.value,

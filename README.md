@@ -3,7 +3,7 @@
 ## Current release: 1.34.0+10058
 
 **کردار** — 1.34 is the owner's font, a taller phone-shaped screen, a hadith
-plate that changes itself, and an update that is half the size:
+plate that changes itself, and a smaller, honest update:
 
 * **Hashmi Qalmi Arabic** (`HashmiQalmiArabic-Regular.ttf`, the owner's own
   file) is now the app's only Arabic face. The retired AlQalam Quran Majeed
@@ -27,7 +27,7 @@ plate that changes itself, and an update that is half the size:
   it retries every 20 seconds and on every app resume, so it fills in on its
   own as soon as the phone is online.
 * **Faster updates, honest version.** The in-app updater downloads the split
-  for the phone's own CPU (≈ half the bytes of the universal APK), and
+  for the phone's own CPU (79 MB instead of 116 MB on arm64), and
   Settings › اپ ڈیٹ shows the version and versionCode read straight from the
   package manager, never a constant.
 

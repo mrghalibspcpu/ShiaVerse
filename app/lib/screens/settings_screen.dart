@@ -510,7 +510,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: 6),
                         JustifiedText(
                           'یہ ورژن اینڈرائیڈ کے پیکیج مینیجر سے پڑھا جاتا ہے، اس لیے اپ ڈیٹ کے بعد ہمیشہ نیا ہی دکھے گا۔ '
-                          'اپ ڈیٹ صرف اسی ایپ کی ریلیز سے آتی ہے اور اس میں صرف آپ کے فون کے پروسیسر والی فائل (تقریباً آدھا سائز) ڈاؤن لوڈ ہوتی ہے۔',
+                          'اپ ڈیٹ صرف اسی ایپ کی ریلیز سے آتی ہے اور اس میں صرف آپ کے فون کے پروسیسر والی فائل ڈاؤن لوڈ ہوتی ہے — یہ یونیورسل فائل سے تقریباً ایک تہائی چھوٹی ہے (کم و بیش ۷۹ ایم بی بمقابلہ ۱۱۶ ایم بی)۔',
                           style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                         const SizedBox(height: 10),
