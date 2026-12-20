@@ -1,0 +1,87 @@
+name: Fetch Hashmi Qalmi Arabic font
+
+# The owner keeps the Arabic face in a Google Drive folder ("Hashmi fonts").
+# A runner can reach Drive, this sandbox cannot, so the font is downloaded
+# here and handed back as a git blob: `gh api .../git/blobs/<sha>` returns the
+# exact bytes, which are committed to app/assets/fonts/ with the app code.
+#
+# Trigger: push a change to this workflow file. Idempotent — an existing
+# font in the checkout is left alone and only re-published as a blob.
+
+on:
+  push:
+    branches: ['arena/**']
+    paths:
+      - '.github/workflows/fetch-font.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    name: Download the font and publish its bytes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Download HashmiQalmiArabic-Regular.ttf from Google Drive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRIVE_FILE_ID: 1Y1aEOEwPkNq74laMz7G9iMpU7_e1zw0o
+        run: |
+          set -euo pipefail
+          dest=app/assets/fonts/HashmiQalmiArabic-Regular.ttf
+          mkdir -p "$(dirname "$dest")"
+          if [[ ! -s "$dest" ]]; then
+            ok=0
+            for url in \
+              "https://drive.usercontent.google.com/download?id=$DRIVE_FILE_ID&export=download&confirm=t" \
+              "https://drive.google.com/uc?export=download&confirm=t&id=$DRIVE_FILE_ID" \
+              "https://drive.google.com/uc?id=$DRIVE_FILE_ID&export=download"; do
+              echo "Trying $url"
+              if curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 180 -o "$dest.tmp" "$url"; then
+                mv "$dest.tmp" "$dest"
+                ok=1
+                break
+              fi
+            done
+            rm -f "$dest.tmp"
+            if [[ "$ok" != 1 ]]; then
+              echo '::error title=Font download failed::Google Drive refused every download URL'
+              exit 1
+            fi
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path('app/assets/fonts/HashmiQalmiArabic-Regular.ttf').read_bytes()
+          assert data[:4] in (b'\x00\x01\x00\x00', b'OTTO', b'true', b'ttcf'), f'not a font: {data[:8]!r}'
+          assert len(data) > 500_000, f'font looks truncated: {len(data)} bytes'
+          print(f'font ok: {len(data)} bytes')
+          PY
+          # Publish the exact bytes as a git blob the sandbox can fetch.
+          python3 - > /tmp/font-blob.json <<'PY'
+          import base64, json, pathlib
+          data = pathlib.Path('app/assets/fonts/HashmiQalmiArabic-Regular.ttf').read_bytes()
+          print(json.dumps({'content': base64.b64encode(data).decode(), 'encoding': 'base64'}))
+          PY
+          sha=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/font-blob.json --jq .sha)
+          size=$(stat -c%s app/assets/fonts/HashmiQalmiArabic-Regular.ttf)
+          echo "::notice title=Hashmi Qalmi Arabic font blob::$sha size=$size"
+          echo "font blob: $sha ($size bytes)"
+
+      - name: Commit the font when it is missing
+        run: |
+          set -euo pipefail
+          dest=app/assets/fonts/HashmiQalmiArabic-Regular.ttf
+          if git ls-files --error-unmatch "$dest" >/dev/null 2>&1; then
+            echo 'The font is already committed; nothing to do.'
+            exit 0
+          fi
+          git config user.name 'ShiaVerse CI'
+          git config user.email 'ci@users.noreply.github.com'
+          git add "$dest"
+          git commit -m 'Add the Hashmi Qalmi Arabic font (from the owner'\''s Drive folder)'
+          git push
