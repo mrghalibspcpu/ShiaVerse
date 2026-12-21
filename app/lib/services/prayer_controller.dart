@@ -107,10 +107,10 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// 1.35: the plate carries a clock, the Islamic date, the town and the
   /// weather. The clock ticks in the widget itself (a `TextClock` needs no
-  /// alarm), and the Hijri date is computed there from the very same
-  /// Umm al-Qura table this app uses — so the date and the town are always
-  /// current even if the app has not been opened for days. The plate only needs
-  /// to be told the reader's moon-sighting shift.
+  /// alarm) and the town is a name to print, so neither can go stale. The date
+  /// cannot be recomputed in the plate: this app reads the moon for the
+  /// reader's own town, which no table reproduces — so the app publishes its
+  /// own answers ([widgetHijriDaysKey]) and the plate looks today up in them.
   static const String widgetHijriAdjustKey = 'widget_hijri_adjust';
   static const String widgetLocationKey = 'widget_location';
 
@@ -121,6 +121,12 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
   static const String widgetHijriDaysKey = 'widget_hijri_days';
   static const String widgetHijriStartKey = 'widget_hijri_start';
   static const int widgetHijriDayCount = 400;
+
+  /// What the published day list was built from — the first civil day, the town
+  /// and the sighting shift. A list built in another town starts from another
+  /// moon, so the signature, not the date alone, decides whether it is still
+  /// the right list.
+  static const String widgetHijriSignatureKey = 'widget_hijri_sig';
 
   /// A GPS location older than this is re-checked quietly on the next launch,
   /// so a reader who travelled sees the new town without touching anything.
@@ -641,9 +647,10 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
     final start = DateTime(now.year, now.month, now.day);
     final stamp = '${start.year}-${start.month}-${start.day}';
     final adjust = effectiveHijriAdjustment;
-    final storedStamp = prefs.getString(widgetHijriStartKey);
-    final storedAdjust = prefs.getInt(widgetHijriAdjustKey);
-    if (storedStamp == stamp && storedAdjust == adjust && prefs.getString(widgetHijriDaysKey) != null) {
+    final signature = '$stamp|${_location.latitude.toStringAsFixed(3)}'
+        '|${_location.longitude.toStringAsFixed(3)}|$adjust';
+    if (prefs.getString(widgetHijriSignatureKey) == signature &&
+        prefs.getString(widgetHijriDaysKey) != null) {
       return;
     }
     final labels = <String>[];
@@ -657,6 +664,7 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     await prefs.setString(widgetHijriDaysKey, jsonEncode(labels));
     await prefs.setString(widgetHijriStartKey, stamp);
+    await prefs.setString(widgetHijriSignatureKey, signature);
   }
 
   Future<void> _syncNativePrayerNotifications() async {
