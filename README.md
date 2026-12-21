@@ -1,17 +1,24 @@
 # ShiaVerse
 
-## Current release: 1.35.2+10061
+## Current release: 1.35.3+10062
 
-**کردار** — 1.35.2 fixes the plate that went blank. 1.35.1's widget drew its
-frame, title, clock and refresh button, and nothing else: `getInt` on a value
-Flutter had stored as a Java long threw a `ClassCastException` before the first
-`setTextViewText`, so the launcher kept the empty layout it had inflated. Both
-preference readers now accept what is actually stored, `updateOne` can no longer
-lose the whole plate (any failure still paints a minimal hadith plate and logs
-the reason), `refreshAll` guards each widget on its own, and a taller plate holds
-more lines of a long narration.
+**کردار** — 1.35.3 is the blank plate, closed. 1.35.1's widget drew its frame,
+title, clock and refresh button, and nothing else: `getInt` on a value Flutter
+had stored as a Java long threw a `ClassCastException` before the first
+`setTextViewText`, so the launcher kept the empty layout it had inflated. Every
+preference is now read as the type it actually has (int, long, string), each
+reading of the day is taken on its own so an unreadable one costs only its line,
+`updateOne` can no longer lose the whole plate (any failure still paints a
+minimal hadith plate and logs the reason), and `refreshAll` guards each widget
+separately.
 
-## Previous release: 1.35.1+10060
+## Previous release: 1.35.2+10061
+
+**کردار** — 1.35.2 read the moon-sighting shift and the weather stamp through
+type-tolerant helpers and made the provider fail into a plate instead of into
+nothing. It was published but never handed over; 1.35.3 carries all of it.
+
+## Older release: 1.35.1+10060
 
 **کردار** — 1.35.1 is the fix for the one thing 1.35 got wrong, and a plate
 that reads the clock out loud:

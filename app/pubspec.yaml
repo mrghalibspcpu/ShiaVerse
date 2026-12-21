@@ -5,7 +5,7 @@ description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj
 # 1.35.1 release (10060) so this APK installs as an update without uninstalling.
 # Bump BOTH parts on every published build: an update that keeps the old
 # versionName is why "About" appeared to show the previous version.
-version: 1.35.2+10061
+version: 1.35.3+10062
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

@@ -169,13 +169,6 @@ class MomentWidgetProvider : AppWidgetProvider() {
             TypedValue.COMPLEX_UNIT_SP,
             (if (compact) 17f else 22f) * scale,
         )
-        // A taller plate may hold more of a long narration; a small one keeps
-        // its three lines and lets the reader open the rest in the app.
-        views.setInt(
-            R.id.moment_text,
-            "setMaxLines",
-            ((if (compact) 3 else 4) * scale).toInt().coerceIn(3, 8),
-        )
         val small = (if (compact) 9.5f else 10f) * scale
         listOf(
             R.id.moment_reference,
@@ -188,17 +181,21 @@ class MomentWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, small)
         }
 
-        // Everything else on the plate is the app's own reading of the day.
+        // Everything else on the plate is the app's own reading of the day, and
+        // each reading stands alone: a preference this build cannot read costs
+        // its own line, never the hadith. (The narration is already set above,
+        // and 1.35.1 is the reason this is written this way — one unreadable
+        // number there took the whole plate.)
         val shared = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
-        val nextPrayer = shared.getString("$FLUTTER_PREFIX$KEY_NEXT_PRAYER", null)
-        val hijri = hijriLabel(shared)
-        val town = shared.getString("$FLUTTER_PREFIX$KEY_LOCATION", null)
-        val weather = weatherLine(shared)
-        val gregorian = gregorianLine()
+        val nextPrayer = stringPreference(shared, "$FLUTTER_PREFIX$KEY_NEXT_PRAYER")
+        val hijri = runCatching { hijriLabel(shared) }.getOrDefault("")
+        val town = stringPreference(shared, "$FLUTTER_PREFIX$KEY_LOCATION")
+        val weather = runCatching { weatherLine(shared) }.getOrDefault("")
+        val gregorian = runCatching { gregorianLine() }.getOrDefault("")
 
-        views.setTextViewText(R.id.moment_next_prayer, nextPrayer ?: "")
+        views.setTextViewText(R.id.moment_next_prayer, nextPrayer)
         views.setTextViewText(R.id.moment_hijri, hijri)
-        views.setTextViewText(R.id.moment_location, town ?: "")
+        views.setTextViewText(R.id.moment_location, town)
         views.setTextViewText(R.id.moment_weather, weather)
         views.setTextViewText(R.id.moment_day, gregorian)
 
@@ -206,7 +203,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
         // and hides the row of chips, which the full plate shows.
         views.setViewVisibility(
             R.id.moment_next_prayer,
-            if (compact || nextPrayer.isNullOrEmpty()) View.GONE else View.VISIBLE,
+            if (compact || nextPrayer.isEmpty()) View.GONE else View.VISIBLE,
         )
         // The date stays on both plates: it is the first thing a reader looks
         // for, and a compact cell has room for it on the weather line.
@@ -216,7 +213,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
         )
         views.setViewVisibility(
             R.id.moment_location,
-            if (town.isNullOrEmpty()) View.GONE else View.VISIBLE,
+            if (town.isEmpty()) View.GONE else View.VISIBLE,
         )
         views.setViewVisibility(
             R.id.moment_weather,
@@ -277,9 +274,9 @@ class MomentWidgetProvider : AppWidgetProvider() {
     /// when that list has aged out.
     private fun hijriLabel(shared: android.content.SharedPreferences): String {
         val adjust = intPreference(shared, "$FLUTTER_PREFIX$KEY_HIJRI_ADJUST", 0)
-        val raw = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_DAYS", null)
-        val start = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_START", null)
-        if (!raw.isNullOrEmpty() && !start.isNullOrEmpty()) {
+        val raw = stringPreference(shared, "$FLUTTER_PREFIX$KEY_HIJRI_DAYS")
+        val start = stringPreference(shared, "$FLUTTER_PREFIX$KEY_HIJRI_START")
+        if (raw.isNotEmpty() && start.isNotEmpty()) {
             try {
                 val parts = start.split("-")
                 if (parts.size == 3) {
@@ -311,10 +308,11 @@ class MomentWidgetProvider : AppWidgetProvider() {
     /// `27°  صاف` — or nothing, when the app's last reading is too old to pass
     /// off as the current weather.
     private fun weatherLine(shared: android.content.SharedPreferences): String {
-        val temperature = shared.getString("$FLUTTER_PREFIX$KEY_TEMPERATURE", null) ?: return ""
+        val temperature = stringPreference(shared, "$FLUTTER_PREFIX$KEY_TEMPERATURE")
+        if (temperature.isEmpty()) return ""
         val at = longPreference(shared, "$FLUTTER_PREFIX$KEY_WEATHER_AT", 0L)
         if (at <= 0L || System.currentTimeMillis() - at > WEATHER_FRESH_MS) return ""
-        val word = shared.getString("$FLUTTER_PREFIX$KEY_WEATHER", null).orEmpty()
+        val word = stringPreference(shared, "$FLUTTER_PREFIX$KEY_WEATHER")
         return if (word.isEmpty()) "$temperature°" else "$temperature°  $word"
     }
 
@@ -347,6 +345,18 @@ class MomentWidgetProvider : AppWidgetProvider() {
         } catch (_: ClassCastException) {
             shared.getString(key, null)?.toIntOrNull() ?: fallback
         }
+    }
+
+    /// The same lesson for strings: a key written as something else than a
+    /// string still yields a readable line, and a key that is missing yields
+    /// nothing at all rather than a throw.
+    private fun stringPreference(
+        shared: android.content.SharedPreferences,
+        key: String,
+    ): String = try {
+        shared.getString(key, null).orEmpty()
+    } catch (_: ClassCastException) {
+        shared.all[key]?.toString().orEmpty()
     }
 
     private fun longPreference(
