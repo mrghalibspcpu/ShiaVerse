@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One provider, one authority, two jobs.
+
+     AndroidX's FileProvider is a single class: an app that declares it twice
+     under two authorities gets an instance attached to whichever entry the
+     platform resolves first, and the second authority then fails with
+     «The authority com.shiaai.app.share does not match the one of the
+     contentProvider: com.shiaai.app.updates» — which is exactly what the share
+     button used to do. So the downloaded update package and the poster drawn in
+     Flutter share one provider, and this file lists both directories. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- the update package, handed to the package installer -->
+    <external-files-path name="updates" path="Download/" />
+    <!-- the poster the share button just drew, read-only, for the chooser -->
+    <cache-path name="share" path="share/" />
+</paths>

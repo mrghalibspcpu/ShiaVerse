@@ -63,7 +63,7 @@ object ShareCenter {
     private fun write(context: Context, bytes: ByteArray): Uri {
         val file = target(context)
         FileOutputStream(file).use { out -> out.write(bytes) }
-        return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
+        return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 
     /**

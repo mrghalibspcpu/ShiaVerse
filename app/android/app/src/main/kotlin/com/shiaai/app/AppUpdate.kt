@@ -145,7 +145,7 @@ object AppUpdate {
                 Uri.parse("package:${context.packageName}")))
             return "permission"
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file(context))
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file(context))
         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         return "installer"

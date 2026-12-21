@@ -79,7 +79,8 @@ work needed to ship them without breaking an existing install.
 * On confirm the poster is captured at `pixelRatio 3` (1080 x 1350 PNG) and
   passed to `com.shiaai.app/share`, which writes it into the app cache, hands
   the chooser a read-only `FileProvider` URI (`${applicationId}.share`,
-  `res/xml/share_file_paths.xml`) and fires `ACTION_SEND` with the caption. The
+  `res/xml/share_file_paths.xml`, merged into `res/xml/file_paths.xml` in 1.35.1)
+  and fires `ACTION_SEND` with the caption. The
   text-only share and the clipboard are the fallbacks.
 * Nothing is uploaded anywhere: the picture is made on the phone.
 

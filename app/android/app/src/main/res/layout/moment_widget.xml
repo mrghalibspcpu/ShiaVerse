@@ -40,17 +40,26 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
+        <!-- The clock is the plate's second headline: a running
+             h:mm:ss in a brushed chip, one size above the title, so it reads
+             as the time of this hadith and not as a label. -->
         <TextClock
             android:id="@+id/moment_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
+            android:background="@drawable/moment_widget_chip"
             android:fontFamily="sans-serif-medium"
-            android:format12Hour="h:mm"
-            android:format24Hour="HH:mm"
-            android:textColor="#FFF3D6"
+            android:format12Hour="h:mm:ss"
+            android:format24Hour="HH:mm:ss"
+            android:gravity="center"
+            android:paddingLeft="9dp"
+            android:paddingTop="2dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FFF6E2"
             android:textDirection="ltr"
-            android:textSize="15sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <ImageButton

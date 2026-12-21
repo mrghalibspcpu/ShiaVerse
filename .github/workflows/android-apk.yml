@@ -315,6 +315,32 @@ jobs:
           flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL"
           cp build/app-universal-release.apk build/app/outputs/flutter-apk/app-release.apk
 
+      # The Play Store needs an Android App Bundle, not an APK. It is built
+      # from the same sources, the same signing key and the same obfuscation as
+      # the APKs above, so Play can split it per device and the installed app
+      # still updates over the APK builds with its data intact.
+      - name: Build Play Store bundle (AAB)
+        working-directory: app
+        shell: bash
+        env:
+          SHIA_DATA_BASE_URL: ${{ vars.SHIA_DATA_BASE_URL }}
+        run: |
+          set +e
+          flutter build appbundle --release --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL" 2>&1 | tee /tmp/flutter-aab.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          lines = [line.strip() for line in Path('/tmp/flutter-aab.log').read_text(errors='replace').splitlines()
+                   if line.strip() and not line.strip().startswith('%')]
+          print(f"::error title=Flutter AAB build failed::{' || '.join(lines[-25:])[-3000:]}")
+          PY
+            exit "$status"
+          fi
+          ls -l build/app/outputs/bundle/release/
+
       # A phone that installed an older arm64 split has versionCode 2xxx.
       # A later universal (code 37) or v7a split (code 1xxx) is a downgrade,
       # which the installer shows as "package appears to be invalid".
@@ -544,6 +570,36 @@ jobs:
             echo 'Almost every phone is **arm64-v8a** — pick that one if the 76 MiB universal APK keeps failing to download.'
           } >> build/apk-release/notes.md
           gh release edit "$tag" --notes-file build/apk-release/notes.md
+
+      # The Play Store bundle, published beside the APKs. GitHub refuses a
+      # single file above 100 MiB, and an AAB carrying three ABIs is bigger
+      # than the universal APK, so the bundle lives here as a release asset
+      # (with its digest recorded in the repository) rather than in git.
+      - name: Publish the Play Store bundle
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
+          tag="app-v${version%%+*}"
+          base="ShiaVerse-${version%%+*}"
+          src=app/build/app/outputs/bundle/release/app-release.aab
+          if [ ! -f "$src" ]; then
+            echo "::error title=Missing AAB::$src was not built"
+            exit 1
+          fi
+          mkdir -p build/aab
+          cp "$src" "build/aab/$base.aab"
+          size=$(stat -c%s "$src")
+          sha=$(sha256sum "$src" | cut -d' ' -f1)
+          echo "$base.aab $size bytes $sha"
+          gh release upload "$tag" "build/aab/$base.aab" --clobber
+          {
+            echo "- AAB: \`$base.aab\` ($size bytes), sha-256 \`$sha\`"
+          } >> build/apk-release/notes.md
+          gh release edit "$tag" --notes-file build/apk-release/notes.md
+          echo "::notice title=Play Store bundle::$base.aab size=$size sha256=$sha"
 
       # The same APK inside a zip, published next to it: some phones and
       # messengers refuse to download or forward a bare .apk file.

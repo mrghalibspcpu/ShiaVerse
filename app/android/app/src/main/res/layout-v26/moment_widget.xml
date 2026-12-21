@@ -4,10 +4,8 @@
      The clock is a TextClock, so it moves by itself; the Islamic date, the town,
      the weather and the next prayer are the app's own readings, written into the
      preferences the moment the app has them. Tapping the narration opens
-     ShiaVerse on that exact line. API 26 can load the app's own Nastaleeq face into a
-     RemoteViews layout, so the Urdu here is set in the same handwriting as the
-     in-app card. The clock, the weather figure and the date keep the system
-     face: they are numbers first. -->
+     ShiaVerse on that exact line. Both layouts carry the same view ids, so the
+     provider can fill either of them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/moment_root"
     android:layout_width="match_parent"
@@ -43,17 +41,24 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
+
         <TextClock
             android:id="@+id/moment_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
+            android:background="@drawable/moment_widget_chip"
             android:fontFamily="sans-serif-medium"
-            android:format12Hour="h:mm"
-            android:format24Hour="HH:mm"
-            android:textColor="#FFF3D6"
+            android:format12Hour="h:mm:ss"
+            android:format24Hour="HH:mm:ss"
+            android:gravity="center"
+            android:paddingLeft="9dp"
+            android:paddingTop="2dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FFF6E2"
             android:textDirection="ltr"
-            android:textSize="15sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <ImageButton

@@ -52,21 +52,16 @@
                 <data android:scheme="shiaai" android:host="reader" />
             </intent-filter>
         </activity>
+        <!-- One provider for both files this app hands to other apps: the
+             downloaded update package, and the poster drawn in Flutter. Two
+             entries of the same AndroidX class is what made the share button
+             fail with an authority mismatch. -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.updates"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_file_paths" />
-        </provider>
-        <!-- The poster the share button just drew: read-only, for the chooser
-             and for whichever app the reader picks. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.share"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_file_paths" />
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
         <receiver android:name=".AppUpdateReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter>

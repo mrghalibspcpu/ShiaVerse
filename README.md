@@ -1,6 +1,25 @@
 # ShiaVerse
 
-## Current release: 1.35.0+10059
+## Current release: 1.35.1+10060
+
+**کردار** — 1.35.1 is the fix for the one thing 1.35 got wrong, and a plate
+that reads the clock out loud:
+
+* **The poster shares again.** `FileProvider` was declared twice — once for the
+  update package, once for the poster — and AndroidX's provider cannot carry two
+  authorities: every share failed with *"The authority com.shiaai.app.share does
+  not match the one of the contentProvider: com.shiaai.app.updates"*, which the
+  dialog now shows instead of swallowing. One provider, one authority
+  (`com.shiaai.app.files`), one paths file for both directories.
+* **The widget's clock is a clock.** It runs with seconds (`h:mm:ss`), sits in a
+  gold-rimmed chip one size above the title, and everything on the plate scales
+  with the plate: drag it to four cells wide and the narration, the date, the
+  town, the weather and the clock grow with it; squeeze it and they shrink.
+* **A Play Store bundle is built with every release** (`flutter build
+  appbundle`, same key, same obfuscation) and published as
+  `ShiaVerse-<version>.aab` next to the APKs.
+
+## Previous release: 1.35.0+10059
 
 **کردار** — 1.35 is the tarjuma's punctuation, a poster that actually arrives,
 and a launcher plate that knows the day:

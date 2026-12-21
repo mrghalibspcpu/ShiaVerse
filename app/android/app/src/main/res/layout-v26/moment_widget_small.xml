@@ -37,17 +37,25 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <!-- Seconds included, and a size above the title: a small plate still
+             has to look like it knows what time it is. -->
         <TextClock
             android:id="@+id/moment_clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="4dp"
+            android:background="@drawable/moment_widget_chip"
             android:fontFamily="sans-serif-medium"
-            android:format12Hour="h:mm"
-            android:format24Hour="HH:mm"
-            android:textColor="#FFF3D6"
+            android:format12Hour="h:mm:ss"
+            android:format24Hour="HH:mm:ss"
+            android:gravity="center"
+            android:paddingLeft="7dp"
+            android:paddingTop="1dp"
+            android:paddingRight="7dp"
+            android:paddingBottom="1dp"
+            android:textColor="#FFF6E2"
             android:textDirection="ltr"
-            android:textSize="12sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <ImageButton

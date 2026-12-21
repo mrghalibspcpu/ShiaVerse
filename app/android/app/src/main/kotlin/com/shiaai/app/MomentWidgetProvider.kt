@@ -96,6 +96,11 @@ class MomentWidgetProvider : AppWidgetProvider() {
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
         val compact = (minHeight in 1 until 170) || (minWidth in 1 until 210)
+        // Everything on the plate grows with the plate. A widget the reader has
+        // dragged out to four cells wide should not keep two-cell type, and one
+        // squeezed to two should not overflow its frame: one factor, taken from
+        // both dimensions, multiplies every size below.
+        val scale = widgetScale(minWidth, minHeight)
         val views = RemoteViews(
             context.packageName,
             if (compact) R.layout.moment_widget_small else R.layout.moment_widget,
@@ -118,8 +123,26 @@ class MomentWidgetProvider : AppWidgetProvider() {
         views.setTextViewTextSize(
             R.id.moment_text,
             TypedValue.COMPLEX_UNIT_SP,
-            quoteTextSizeSp(quote.text.length, compact),
+            quoteTextSizeSp(quote.text.length, compact) * scale,
         )
+        // The clock is the plate's second headline, not a caption: it runs with
+        // seconds and it is set above the title.
+        views.setTextViewTextSize(
+            R.id.moment_clock,
+            TypedValue.COMPLEX_UNIT_SP,
+            (if (compact) 17f else 22f) * scale,
+        )
+        val small = (if (compact) 9.5f else 10f) * scale
+        listOf(
+            R.id.moment_reference,
+            R.id.moment_hijri,
+            R.id.moment_day,
+            R.id.moment_location,
+            R.id.moment_weather,
+            R.id.moment_next_prayer,
+        ).forEach { view ->
+            views.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, small)
+        }
 
         // Everything else on the plate is the app's own reading of the day.
         val shared = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
@@ -249,6 +272,19 @@ class MomentWidgetProvider : AppWidgetProvider() {
         if (at <= 0L || System.currentTimeMillis() - at > WEATHER_FRESH_MS) return ""
         val word = shared.getString("$FLUTTER_PREFIX$KEY_WEATHER", null).orEmpty()
         return if (word.isEmpty()) "$temperature°" else "$temperature°  $word"
+    }
+
+    /// How much bigger or smaller than a three-by-two cell this plate is.
+    ///
+    /// Width decides most of it (type follows the line it sits on) and height
+    /// tempers it (a wide, one-row plate must not shout). Clamped, because a
+    /// launcher can report anything, including zero before the first layout.
+    private fun widgetScale(minWidth: Int, minHeight: Int): Float {
+        if (minWidth <= 0 || minHeight <= 0) return 1f
+        val widthFactor = minWidth / 250f
+        val heightFactor = minHeight / 145f
+        val factor = kotlin.math.sqrt(widthFactor * heightFactor)
+        return factor.coerceIn(0.82f, 1.75f)
     }
 
     private fun quoteTextSizeSp(length: Int, compact: Boolean): Float = when {

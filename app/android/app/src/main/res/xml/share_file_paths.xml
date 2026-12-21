@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The share sheet may read the poster that was just drawn into the app's
-     cache, and nothing else. -->
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="share" path="share/" />
-</paths>
