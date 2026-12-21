@@ -141,9 +141,11 @@ class MomentWidgetProvider : AppWidgetProvider() {
             R.id.moment_next_prayer,
             if (compact || nextPrayer.isNullOrEmpty()) View.GONE else View.VISIBLE,
         )
+        // The date stays on both plates: it is the first thing a reader looks
+        // for, and a compact cell has room for it on the weather line.
         views.setViewVisibility(
             R.id.moment_hijri,
-            if (compact || hijri.isEmpty()) View.GONE else View.VISIBLE,
+            if (hijri.isEmpty()) View.GONE else View.VISIBLE,
         )
         views.setViewVisibility(
             R.id.moment_location,

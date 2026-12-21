@@ -76,6 +76,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:fontFamily="@font/hashmi_nastaleeq"
             android:id="@+id/moment_hijri"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

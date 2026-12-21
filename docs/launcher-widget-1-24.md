@@ -11,6 +11,15 @@ the app running and without a network.
 > **every 15 minutes** — the platform's own `updatePeriodMillis` cannot go below
 > 30 minutes, so that value is only the fallback. The tick is re-armed after a
 > reboot and after an app update.
+>
+> **Since 1.35** the plate is a window on the app: a `TextClock` for the time,
+> the app's own Islamic calendar for the date (four hundred days published,
+> with a parity-checked Umm al-Qura fallback), the town and the weather from
+> the reading the app last fetched (hidden after ninety minutes), the Gregorian
+> day and the next prayer — and a tap on the narration opens ShiaVerse on that
+> exact line (`shiaai://reader?book=…&record_id=…`). Both plates show the date;
+> the compact one keeps it on the weather line. See
+> [`shiaverse-1-35-update.md`](shiaverse-1-35-update.md).
 
 
 ## Two plates, one provider
@@ -20,11 +29,12 @@ The launcher tells a widget how much room it has
 
 | Cell | Layout | What it shows |
 |------|--------|---------------|
-| tall (≥ 110 dp) | `res/layout/moment_widget.xml` | the verse, the next prayer, the Hijri date, the reference |
-| short (< 110 dp) | `res/layout/moment_widget_small.xml` | the verse and its reference |
+| tall (≥ 170 dp) | `res/layout/moment_widget.xml` | the clock, the Hijri and Gregorian dates, the narration, the town, the weather, the next prayer, the reference |
+| short (< 170 dp) | `res/layout/moment_widget_small.xml` | the clock, the narration, the date, the town, the weather, the reference |
 
 Both layouts carry the same view ids (`moment_root`, `moment_text`,
-`moment_reference`, `moment_refresh`, `moment_next_prayer`, `moment_hijri`), so
+`moment_reference`, `moment_refresh`, `moment_next_prayer`, `moment_hijri`,
+`moment_clock`, `moment_day`, `moment_location`, `moment_weather`), so
 one update fills either of them and nothing else in the provider has to know
 which plate it is painting. The widget may be resized down to a single row of
 text (`minResizeWidth`/`minResizeHeight`); the size it gets when it is added
