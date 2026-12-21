@@ -185,7 +185,6 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
               ),
               child: JustifiedText(
                 _trouble!,
-                textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.6),
               ),
             ),

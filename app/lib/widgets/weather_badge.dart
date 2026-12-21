@@ -52,14 +52,10 @@ class _WeatherBadgeState extends State<WeatherBadge>
   /// Where the launcher widget reads the same reading. The widget runs in
   /// another process with no HTTP client of its own, so the number it shows is
   /// always the last one the app actually fetched — never a guess, and never
-  /// older than [widgetReadingFreshFor].
+  /// older than ninety minutes (the plate enforces that itself).
   static const String widgetTemperatureKey = 'widget_temperature';
   static const String widgetWeatherKey = 'widget_weather';
   static const String widgetWeatherAtKey = 'widget_weather_at';
-
-  /// Older than this and the widget hides the reading instead of presenting a
-  /// stale number as the current weather.
-  static const Duration widgetReadingFreshFor = Duration(minutes: 90);
 
   /// While the badge has no reading, it asks again this often. That is how the
   /// temperature appears by itself the moment the phone is back online —
