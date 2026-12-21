@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact, three-line quote layout for short cells. It keeps the source and
-     refresh control, while the next-prayer and Hijri chips move to the full
-     layout. The provider fills both layouts through the same view ids. -->
+<!-- The compact plate for a small cell: the clock, the narration, and one line
+     that carries the town, the weather and where the narration comes from.
+     Every view id the full plate uses exists here too (hidden where there is no
+     room), so the provider fills both without checking which one it got. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/moment_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="6dp"
+    android:padding="7dp"
     android:background="@drawable/moment_widget_background">
 
     <LinearLayout
@@ -20,7 +21,7 @@
             android:id="@+id/moment_lens"
             android:layout_width="16dp"
             android:layout_height="16dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="5dp"
             android:contentDescription="حدیث"
             android:src="@drawable/moment_widget_lens" />
 
@@ -30,18 +31,31 @@
             android:layout_weight="1"
             android:maxLines="1"
             android:ellipsize="end"
-            android:text="حدیث"
+            android:text="حدیثِ وقت"
             android:textColor="#FFE2AF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextClock
+            android:id="@+id/moment_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#FFF3D6"
+            android:textDirection="ltr"
             android:textSize="12sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/moment_refresh"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:background="@drawable/moment_widget_button"
             android:contentDescription="اگلا قول"
-            android:padding="5dp"
+            android:padding="4dp"
             android:src="@android:drawable/ic_popup_sync"
             android:tint="#FFE2AF" />
     </LinearLayout>
@@ -51,50 +65,74 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:layout_marginTop="3dp"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
         android:lineSpacingExtra="1dp"
         android:maxLines="3"
         android:textColor="#FFF9EF"
         android:textDirection="anyRtl"
-        android:textSize="13sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/moment_location"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#AFCFC4"
+            android:textDirection="anyRtl"
+            android:textSize="9.5sp" />
+
+        <TextView
+            android:id="@+id/moment_weather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:textColor="#FFE2AF"
+            android:textDirection="anyRtl"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/moment_reference"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#8FB3A8"
+            android:textDirection="anyRtl"
+            android:textSize="9.5sp" />
+    </LinearLayout>
+
+    <!-- present for the provider, never drawn in a compact cell -->
+    <TextView
+        android:id="@+id/moment_hijri"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/moment_day"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/moment_next_prayer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/moment_widget_chip"
-        android:paddingLeft="8dp"
-        android:paddingTop="3dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="3dp"
-        android:textColor="#FFE2AF"
-        android:textDirection="anyRtl"
-        android:textSize="10sp"
-        android:textStyle="bold"
         android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/moment_hijri"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="#C4D3D0"
-        android:textDirection="anyRtl"
-        android:textSize="10sp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/moment_reference"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:gravity="end"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="#C4D3D0"
-        android:textDirection="anyRtl"
-        android:textSize="10sp" />
 </LinearLayout>

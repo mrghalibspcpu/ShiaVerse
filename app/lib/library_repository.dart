@@ -769,6 +769,8 @@ class LibraryRepository {
   /// repairs the paragraph, and indexing the stored text instead would make the
   /// reader find a page by a word the page no longer shows.
   String _indexedUrdu(BookDefinition book, int recordId, String urdu) {
+    // The search index mirrors what the reader sees, full stops included.
+    if (book.source == CorpusSource.quran) return urduFullStops(urdu);
     if (book.source != CorpusSource.balagha) return urdu;
     // Footnote and introduction rows carry negative ids and were never part of
     // the damage, so they are indexed exactly as stored.
@@ -1973,7 +1975,10 @@ class LibraryRepository {
     return Passage(
       recordId: _asInt(row['record_id']) ?? 0,
       arabic: _compact((row['arabic'] ?? '').toString()),
-      urdu: _compact((row['urdu'] ?? '').toString()),
+      // 1.35: the translation's em dashes are Urdu full stops now (see
+      // `urduFullStops`). The commentary keeps its own dashes: there they mark
+      // a parenthetical or an ayah range, not the end of a sentence.
+      urdu: urduFullStops(_compact((row['urdu'] ?? '').toString())),
       commentary: _compact((row['commentary'] ?? '').toString()),
       page: page,
       containerType: chapter,
@@ -2282,7 +2287,8 @@ class LibraryRepository {
   }
 
   /// The widget reads this JSON from the same preferences file as the next
-  /// prayer. Each object is `{text, reference, kind}`.
+  /// prayer. Each object is `{text, reference, kind, book, record_id,
+  /// section_id}` — the last three are the narration's address in the app.
   Future<void> _publishWidgetMoments(List<MomentPassage> lines) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -2301,6 +2307,11 @@ class LibraryRepository {
               'text': line.urdu.trim().isNotEmpty ? line.urdu.trim() : line.arabic.trim(),
               'reference': line.source,
               'kind': line.kind,
+              // The plate needs the line's address, not just its words: a tap
+              // on the launcher must open the reader on this very narration.
+              'book': line.book?.key ?? '',
+              'record_id': line.recordId.toString(),
+              'section_id': (line.sectionId ?? 0).toString(),
             },
         ]),
       );

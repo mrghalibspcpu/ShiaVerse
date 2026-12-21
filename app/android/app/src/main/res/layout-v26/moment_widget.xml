@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The full plate: the verse in the middle, its reference under it, and the
-     next prayer the app itself calculated. The compact layout carries the
-     same view ids, so the provider can fill either of them. -->
+<!-- The full plate: a small window on the app.
+
+     The clock is a TextClock, so it moves by itself; the Islamic date, the town,
+     the weather and the next prayer are the app's own readings, written into the
+     preferences the moment the app has them. Tapping the narration opens
+     ShiaVerse on that exact line. API 26 can load the app's own Nastaleeq face into a
+     RemoteViews layout, so the Urdu here is set in the same handwriting as the
+     in-app card. The clock, the weather figure and the date keep the system
+     face: they are numbers first. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/moment_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="10dp"
+    android:padding="9dp"
     android:background="@drawable/moment_widget_background">
 
+    <!-- the mark, the name, the clock, the next narration -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,8 +25,8 @@
 
         <ImageView
             android:id="@+id/moment_lens"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="حدیث"
             android:src="@drawable/moment_widget_lens" />
@@ -29,62 +36,62 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="حدیثِ وقت"
             android:textColor="#FFE2AF"
-            android:textSize="14sp"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextClock
+            android:id="@+id/moment_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#FFF3D6"
+            android:textDirection="ltr"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/moment_refresh"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:background="@drawable/moment_widget_button"
             android:contentDescription="اگلا قول"
-            android:padding="6dp"
+            android:padding="5dp"
             android:src="@android:drawable/ic_popup_sync"
             android:tint="#FFE2AF" />
     </LinearLayout>
 
-    <TextView
-            android:fontFamily="@font/hashmi_nastaleeq"
-        android:id="@+id/moment_text"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:includeFontPadding="false"
-        android:lineSpacingExtra="2dp"
-        android:maxLines="4"
-        android:textColor="#FFF9EF"
-        android:textDirection="anyRtl"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-
+    <!-- the day and the prayer the app is counting down to -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
-            android:fontFamily="@font/hashmi_nastaleeq"
-            android:id="@+id/moment_next_prayer"
+            android:id="@+id/moment_hijri"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/moment_widget_chip"
-            android:paddingLeft="10dp"
-            android:paddingTop="4dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="4dp"
+            android:paddingLeft="9dp"
+            android:paddingTop="3dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="3dp"
+            android:maxLines="1"
             android:textColor="#FFE2AF"
             android:textDirection="anyRtl"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
-            android:fontFamily="@font/hashmi_nastaleeq"
-            android:id="@+id/moment_hijri"
+            android:id="@+id/moment_day"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -94,7 +101,75 @@
             android:ellipsize="end"
             android:textColor="#C4D3D0"
             android:textDirection="anyRtl"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <!-- the narration itself: tapping it opens the app on this line -->
+    <TextView
+            android:fontFamily="@font/hashmi_nastaleeq"
+        android:id="@+id/moment_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="4"
+        android:textColor="#FFF9EF"
+        android:textDirection="anyRtl"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- the town and the weather, and where the narration comes from -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:fontFamily="@font/hashmi_nastaleeq"
+            android:id="@+id/moment_location"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="3dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#AFCFC4"
+            android:textDirection="anyRtl"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/moment_weather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/moment_widget_chip"
+            android:paddingLeft="8dp"
+            android:paddingTop="2dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2dp"
+            android:maxLines="1"
+            android:textColor="#FFE2AF"
+            android:textDirection="anyRtl"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:fontFamily="@font/hashmi_nastaleeq"
+            android:id="@+id/moment_next_prayer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#AFCFC4"
+            android:textDirection="anyRtl"
+            android:textSize="10sp" />
     </LinearLayout>
 
     <TextView
@@ -102,11 +177,11 @@
         android:id="@+id/moment_reference"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:gravity="end"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="#C4D3D0"
+        android:textColor="#8FB3A8"
         android:textDirection="anyRtl"
-        android:textSize="11sp" />
+        android:textSize="10sp" />
 </LinearLayout>

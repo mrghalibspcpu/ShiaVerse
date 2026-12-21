@@ -4,6 +4,26 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The Urdu word for the WMO weather code Open-Meteo returns.
+///
+/// The badge paints an icon from the same code; the launcher widget has no such
+/// icon set, so it shows this word next to the temperature instead.
+String weatherLabelUrdu(int? code) {
+  if (code == null) return 'موسم';
+  if (code >= 95) return 'طوفان';
+  if (code >= 85) return 'برف باری';
+  if (code >= 71 && code <= 77) return 'برف باری';
+  if (code == 45 || code == 48) return 'دھند';
+  if (code >= 61 && code <= 67) return 'بارش';
+  if (code >= 80 && code <= 82) return 'تیز بارش';
+  if (code >= 51 && code <= 57) return 'پھوار';
+  if (code == 3) return 'گھٹا';
+  if (code == 2) return 'بادل';
+  if (code == 1) return 'ہلکے بادل';
+  return 'صاف';
+}
 
 /// Open-Meteo's current model estimate for the same coordinates as prayer
 /// times. It is not a thermometer reading; never display a fabricated value.
@@ -28,6 +48,18 @@ class _WeatherBadgeState extends State<WeatherBadge>
   int? _code;
   int _generation = 0;
   bool _loading = false;
+
+  /// Where the launcher widget reads the same reading. The widget runs in
+  /// another process with no HTTP client of its own, so the number it shows is
+  /// always the last one the app actually fetched — never a guess, and never
+  /// older than [widgetReadingFreshFor].
+  static const String widgetTemperatureKey = 'widget_temperature';
+  static const String widgetWeatherKey = 'widget_weather';
+  static const String widgetWeatherAtKey = 'widget_weather_at';
+
+  /// Older than this and the widget hides the reading instead of presenting a
+  /// stale number as the current weather.
+  static const Duration widgetReadingFreshFor = Duration(minutes: 90);
 
   /// While the badge has no reading, it asks again this often. That is how the
   /// temperature appears by itself the moment the phone is back online —
@@ -84,6 +116,7 @@ class _WeatherBadgeState extends State<WeatherBadge>
         _retry = null;
         setState(() { _temperature = temperature; _code = code; });
       }
+      await _publishToWidget(temperature, code);
     } catch (_) {
       // Do not leave an old temperature pretending to be a current reading.
       if (mounted && generation == _generation) {
@@ -94,10 +127,32 @@ class _WeatherBadgeState extends State<WeatherBadge>
         _retry = Timer(_retryWhileOffline, () {
           if (mounted) unawaited(_load());
         });
+        await _clearWidgetReading();
       }
     } finally {
       _loading = false;
     }
+  }
+
+  /// Hands the reading to the launcher plate. Failures are silent: a widget
+  /// that cannot be told is a widget that simply shows no weather.
+  Future<void> _publishToWidget(double temperature, int code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(widgetTemperatureKey, temperature.round().toString());
+      await prefs.setString(widgetWeatherKey, weatherLabelUrdu(code));
+      await prefs.setInt(widgetWeatherAtKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  /// A reading that is not current must not stay on the plate.
+  Future<void> _clearWidgetReading() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(widgetTemperatureKey);
+      await prefs.remove(widgetWeatherKey);
+      await prefs.remove(widgetWeatherAtKey);
+    } catch (_) {}
   }
 
   @override

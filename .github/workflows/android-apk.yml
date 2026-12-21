@@ -68,6 +68,16 @@ jobs:
       - name: Check Flutter client syntax, imports, and removed symbols
         run: python scripts/check_dart.py
 
+      # The launcher plate carries its own copy of the Islamic calendar; it must
+      # be the app's calendar, to the day.
+      - name: Check the widget's Hijri table against the app's
+        run: python scripts/check_hijri_parity.py
+
+      # The فتاویٰ of the marjas are delivered on request, never packed into the
+      # APK: the manifest must still list them, and the bundle must not hold them.
+      - name: Check the fatwa books are downloads, not bundle contents
+        run: python scripts/verify_apk_data.py
+
       - name: Unpack databases into the APK (optional)
         if: ${{ inputs.bundle_databases == true }}
         run: python scripts/prepare_databases.py --output app/assets/databases
@@ -357,6 +367,9 @@ jobs:
 
       - name: Verify a single unmodified Hashmi font in every APK
         run: python3 scripts/verify_apk_font.py app/build/app/outputs/flutter-apk/*.apk
+
+      - name: Verify no fatwa book is packed inside the APKs
+        run: python3 scripts/verify_apk_data.py app/build/app/outputs/flutter-apk/*.apk
 
       - name: Report APK size and digest
         run: |

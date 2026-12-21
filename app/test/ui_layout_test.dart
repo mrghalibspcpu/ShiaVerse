@@ -1011,6 +1011,31 @@ void main() {
     await finish(tester, prayer, tasbeeh);
   });
 
+  testWidgets('the share dialog can always reach the gallery', (tester) async {
+    // 1.35: a poster that cannot be handed to a messenger must not close the
+    // dialog and send the text alone — the picture stays on screen, the reason
+    // is written under it, and the gallery button is right there.
+    phone(tester);
+    final (prayer, tasbeeh) = await controllersAt(tester, localTime(21, 5));
+    const line = MomentPassage(
+      kind: 'حدیث',
+      arabic: 'الْعِلْمُ وِرَاثَةٌ كَرِيمَةٌ',
+      urdu: 'علم ایک باعزت وراثت ہے۔',
+      source: 'غرر الحکم',
+    );
+    await tester.pumpWidget(host(
+      prayer,
+      tasbeeh,
+      const MaterialApp(home: Scaffold(body: MomentPosterDialog(line: line))),
+    ));
+    await settle(tester);
+    expect(find.byKey(const ValueKey<String>('moment-share-confirm')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('moment-save-gallery')), findsOneWidget);
+    // Nothing has been claimed about a share that has not been asked for.
+    expect(find.byKey(const ValueKey<String>('moment-share-status')), findsNothing);
+    await finish(tester, prayer, tasbeeh);
+  });
+
   test('the moment card has built-in lines for a phone with no books', () {
     // 1.34: the card and the launcher plate are a *hadith* of the moment, so
     // the built-in pool has to survive the same filter the card applies.

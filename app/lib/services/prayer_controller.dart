@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -104,6 +105,23 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
   static const String widgetNextPrayerKey = 'widget_next_prayer';
   static const String widgetHijriKey = 'widget_hijri';
 
+  /// 1.35: the plate carries a clock, the Islamic date, the town and the
+  /// weather. The clock ticks in the widget itself (a `TextClock` needs no
+  /// alarm), and the Hijri date is computed there from the very same
+  /// Umm al-Qura table this app uses — so the date and the town are always
+  /// current even if the app has not been opened for days. The plate only needs
+  /// to be told the reader's moon-sighting shift.
+  static const String widgetHijriAdjustKey = 'widget_hijri_adjust';
+  static const String widgetLocationKey = 'widget_location';
+
+  /// Four hundred days of this app's own Islamic calendar, one label per civil
+  /// day, plus the Gregorian day the list starts on. The launcher plate looks
+  /// today's date up in it, so the widget and the card agree to the day for
+  /// more than a year without the app being opened again.
+  static const String widgetHijriDaysKey = 'widget_hijri_days';
+  static const String widgetHijriStartKey = 'widget_hijri_start';
+  static const int widgetHijriDayCount = 400;
+
   /// A GPS location older than this is re-checked quietly on the next launch,
   /// so a reader who travelled sees the new town without touching anything.
   static const Duration staleFixAge = Duration(hours: 3);
@@ -131,6 +149,8 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
   /// The prayer the launcher widget was last told about, so the plate is
   /// written only when the next prayer actually changes.
   PrayerMarker? _widgetMarker;
+  /// The town the plate was last told about, so moving to a new one rewrites it.
+  String? _widgetLocation;
   final List<PrayerAlertEvent> _pendingAlerts = <PrayerAlertEvent>[];
 
   bool _alertsEnabled = true;
@@ -588,8 +608,9 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
   void _syncWidgetData() {
     try {
       final next = _schedule.nextEntry(now.value);
-      if (next.marker == _widgetMarker) return;
+      if (next.marker == _widgetMarker && _location.label == _widgetLocation) return;
       _widgetMarker = next.marker;
+      _widgetLocation = _location.label;
     } catch (_) {
       return;
     }
@@ -602,10 +623,40 @@ class PrayerController extends ChangeNotifier with WidgetsBindingObserver {
           'اگلی نماز: ${next.marker.labelUrdu} ${formatClockUrdu(next.time)}',
         );
         await prefs.setString(widgetHijriKey, hijriFor(now.value).labelUrdu);
+        await prefs.setInt(widgetHijriAdjustKey, effectiveHijriAdjustment);
+        await prefs.setString(widgetLocationKey, _location.label);
+        await _publishWidgetHijriDays(prefs);
       } catch (_) {
         return;
       }
     }());
+  }
+
+  /// Writes the next [widgetHijriDayCount] Islamic dates, computed by the same
+  /// lunar calendar the card uses. Written only when the day list would start
+  /// on a different civil day than the one already stored — a table published
+  /// yesterday is still valid today, one from last week is not.
+  Future<void> _publishWidgetHijriDays(SharedPreferences prefs) async {
+    final now = this.now.value;
+    final start = DateTime(now.year, now.month, now.day);
+    final stamp = '${start.year}-${start.month}-${start.day}';
+    final adjust = effectiveHijriAdjustment;
+    final storedStamp = prefs.getString(widgetHijriStartKey);
+    final storedAdjust = prefs.getInt(widgetHijriAdjustKey);
+    if (storedStamp == stamp && storedAdjust == adjust && prefs.getString(widgetHijriDaysKey) != null) {
+      return;
+    }
+    final labels = <String>[];
+    for (var index = 0; index < widgetHijriDayCount; index++) {
+      final civil = DateTime(start.year, start.month, start.day + index);
+      final hijri = _lunarHijri.dateFor(
+        DateTime.utc(civil.year, civil.month, civil.day),
+        adjustDays: _hijriAdjustment ?? 0,
+      );
+      labels.add(formatHijriUrdu(hijri));
+    }
+    await prefs.setString(widgetHijriDaysKey, jsonEncode(labels));
+    await prefs.setString(widgetHijriStartKey, stamp);
   }
 
   Future<void> _syncNativePrayerNotifications() async {

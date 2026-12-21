@@ -9,6 +9,32 @@ String compactDisplayText(String value) {
   return text.trim();
 }
 
+/// Urdu full stops where a translation used an em dash as punctuation.
+///
+/// The Quran translation this app ships breaks nearly two thirds of its verses
+/// with `" — "` — 22,804 of them — where an Urdu sentence should simply end.
+/// The dash is not the verse's own punctuation: it was a typesetting habit, and
+/// on a phone it reads as a clipped, half-finished line. Every `—` (and the
+/// rarer `–`) that stands *between words* becomes `۔`, with the spaces tidied so
+/// no line starts with a stray stop and no two stops sit side by side.
+///
+/// A dash touching a digit is left alone: `۱۶۵–۱۶۶` is a page or ayah range,
+/// not a sentence end, and the same goes for anything inside an Arabic word.
+String urduFullStops(String value) {
+  if (!value.contains('—') && !value.contains('–')) return value;
+  var text = value.replaceAllMapped(
+    RegExp(r'(?<![0-9۰-۹])\s*[—–]\s*(?![0-9۰-۹])'),
+    (match) => '۔ ',
+  );
+  // `۔ ۔` twice, or a stop stranded at the start of a line, are both artefacts
+  // of the swap rather than the translator's punctuation.
+  text = text.replaceAll(RegExp(r'[۔]\s*[۔]+'), '۔');
+  text = text.replaceAll(RegExp(r'\s+[۔]'), '۔');
+  text = text.replaceAll(RegExp(r'^[۔\s]+'), '');
+  text = text.replaceAll(RegExp(r' {2,}'), ' ');
+  return text.trimRight();
+}
+
 String normalizeArabicUrdu(String value) {
   var text = compactDisplayText(value).toLowerCase();
   text = text.replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]'), '');

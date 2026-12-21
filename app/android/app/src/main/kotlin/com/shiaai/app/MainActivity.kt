@@ -4,7 +4,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,11 +11,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The library is text and artwork the app itself owns: its screens
-        // must not be copied out by a screenshot, a screen recorder or the
-        // recent-apps thumbnail. FLAG_SECURE blanks all three. The share
-        // button draws a poster on purpose, so sharing still works.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // 1.35: no screenshot lock. Readers do photograph a page to send to
+        // someone, and on some phones the lock also blacked out the recitation
+        // page in split screen. What stays is what cannot be taken away from a
+        // reader: the WebView below is not debuggable, the build is obfuscated,
+        // and the library is copied by its own share button, deliberately.
         // A WebView (the recitation page) must never be inspectable over USB.
         try {
             android.webkit.WebView.setWebContentsDebuggingEnabled(false)
@@ -87,22 +86,33 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        // The share sheet for a poster drawn in Flutter, and for plain text.
+        // The share sheet for a poster drawn in Flutter, the gallery the reader
+        // can fall back on, and plain text.
+        //
+        // Every answer is a short status string ("ok", or why not) rather than a
+        // bare boolean: a poster that could not be handed over used to fall
+        // through to a text-only share without a word, which is the bug readers
+        // reported as "the picture never arrives on WhatsApp".
         MethodChannel(messenger, "com.shiaai.app/share")
             .setMethodCallHandler { call, result ->
                 val text = call.argument<String>("text").orEmpty()
                 when (call.method) {
-                    "image" -> {
+                    "image", "save" -> {
                         val bytes = call.argument<ByteArray>("bytes")
                         if (bytes == null || bytes.isEmpty()) {
-                            result.error("image", "empty poster", null)
+                            result.success(ShareCenter.NOT_AN_IMAGE)
                             return@setMethodCallHandler
                         }
                         main.post {
                             try {
-                                result.success(ShareCenter.shareImage(this, bytes, text))
+                                val status = if (call.method == "save") {
+                                    ShareCenter.saveToGallery(this, bytes)
+                                } else {
+                                    ShareCenter.shareImage(this, bytes, text)
+                                }
+                                result.success(status)
                             } catch (e: Exception) {
-                                result.error("image", e.message, null)
+                                result.success("error: ${e.message}")
                             }
                         }
                     }
@@ -110,7 +120,7 @@ class MainActivity : FlutterActivity() {
                         try {
                             result.success(ShareCenter.shareText(this, text))
                         } catch (e: Exception) {
-                            result.error("text", e.message, null)
+                            result.success("error: ${e.message}")
                         }
                     }
                     else -> result.notImplemented()

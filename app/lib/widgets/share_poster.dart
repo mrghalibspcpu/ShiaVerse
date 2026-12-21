@@ -47,6 +47,15 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
   final GlobalKey _boundary = GlobalKey();
   bool _sharing = false;
 
+  /// What the platform answered, when it did not simply open the sheet. The
+  /// dialog stays up and says why, instead of closing on a share that never
+  /// left the phone.
+  String? _trouble;
+
+  /// Set once the poster has been written to the gallery, so a second tap does
+  /// not leave two copies behind.
+  bool _saved = false;
+
   /// The caption that travels with the picture, and the body of a text-only
   /// share when no image could be produced.
   String get _shareText {
@@ -66,31 +75,76 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
   Future<Uint8List?> _capture() async {
     // The boundary paints at its own size; the preview's FittedBox transform
     // does not take part, so the PNG is always 1080 x 1350.
-    final object = _boundary.currentContext?.findRenderObject();
-    if (object is! RenderRepaintBoundary) return null;
-    final image = await object.toImage(pixelRatio: 1080 / kPosterWidth);
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      return data?.buffer.asUint8List();
-    } finally {
-      image.dispose();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      // A boundary that has not painted yet throws instead of returning null,
+      // and a dialog can be tapped in the same frame it opened.
+      await WidgetsBinding.instance.endOfFrame;
+      final object = _boundary.currentContext?.findRenderObject();
+      if (object is! RenderRepaintBoundary) continue;
+      try {
+        final image = await object.toImage(pixelRatio: 1080 / kPosterWidth);
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          final bytes = data?.buffer.asUint8List();
+          if (bytes != null && bytes.length > 1024) return bytes;
+        } finally {
+          image.dispose();
+        }
+      } catch (_) {
+        // Try once more on the next frame before giving up.
+      }
     }
+    return null;
   }
 
   Future<void> _share() async {
     if (_sharing) return;
-    setState(() => _sharing = true);
+    setState(() {
+      _sharing = true;
+      _trouble = null;
+    });
     try {
       final png = await _capture();
-      var shared = false;
-      if (png != null) {
-        shared = await ShareChannel.shareImage(png, text: _shareText);
+      if (png == null) {
+        setState(() => _trouble = 'تصویر تیار نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+        return;
       }
-      if (!shared) {
-        shared = await ShareChannel.shareText(_shareText);
+      final outcome = await ShareChannel.shareImage(png, text: _shareText);
+      if (!mounted) return;
+      if (outcome.succeeded) {
+        Navigator.of(context).pop();
+        return;
       }
-      if (!shared) await ShareChannel.copy(_shareText);
-      if (mounted) Navigator.of(context).pop();
+      // The sheet did not open. Keep the poster on screen, say why, and give
+      // the reader the one route that always works: the gallery.
+      setState(() => _trouble = outcome.messageUrdu);
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_sharing || _saved) return;
+    setState(() {
+      _sharing = true;
+      _trouble = null;
+    });
+    try {
+      final png = await _capture();
+      if (png == null) {
+        setState(() => _trouble = 'تصویر تیار نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+        return;
+      }
+      final outcome = await ShareChannel.saveToGallery(png);
+      if (!mounted) return;
+      setState(() {
+        if (outcome.succeeded) {
+          _saved = true;
+          _trouble = 'تصویر گیلری کے ShiaVerse فولڈر میں محفوظ ہو گئی۔';
+        } else {
+          _trouble = outcome.messageUrdu;
+        }
+      });
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -119,6 +173,23 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
             ),
           ),
           const SizedBox(height: 14),
+          if (_trouble != null) ...<Widget>[
+            Container(
+              key: const ValueKey<String>('moment-share-status'),
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: JustifiedText(
+                _trouble!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.6),
+              ),
+            ),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
@@ -129,7 +200,17 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                key: const ValueKey<String>('moment-save-gallery'),
+                onPressed: _sharing || _saved ? null : () => unawaited(_save()),
+                icon: const Icon(Icons.download_rounded, size: 17, color: Colors.white70),
+                label: const JustifiedText(
+                  'گیلری میں',
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ),
+              const SizedBox(width: 8),
               FilledButton.icon(
                 key: const ValueKey<String>('moment-share-confirm'),
                 onPressed: _sharing ? null : () => unawaited(_share()),
@@ -146,7 +227,7 @@ class _MomentPosterDialogState extends State<MomentPosterDialog> {
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: kForest,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 ),
               ),
             ],

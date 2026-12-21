@@ -1,37 +1,51 @@
 # ShiaVerse
 
-## Current release: 1.34.0+10058
+## Current release: 1.35.0+10059
 
-**کردار** — 1.34 is the owner's font, a taller phone-shaped screen, a hadith
-plate that changes itself, and a smaller, honest update:
+**کردار** — 1.35 is the tarjuma's punctuation, a poster that actually arrives,
+and a launcher plate that knows the day:
 
-* **Hashmi Qalmi Arabic** (`HashmiQalmiArabic-Regular.ttf`, the owner's own
-  file) is now the app's only Arabic face. The retired AlQalam Quran Majeed
-  face and its asset entry are gone from the repository and from the APK.
-* **Portrait everywhere, edge to edge on a tablet.** Phone and tablet are both
-  locked to portrait, and the home dashboard now stretches to both side edges
-  of a tablet window instead of stopping at the phone's 1.45x width cap. Book
-  text (matn, tarjuma, notes) is 18 % larger on a tablet only; the reader's own
-  «حروف کا سائز» slider still multiplies on top.
-* **The screens cannot be lifted out.** `FLAG_SECURE` blocks screenshots,
-  screen recording and the recent-apps thumbnail, USB WebView inspection is
-  off, and the release is built with `--obfuscate --split-debug-info`.
-* **حدیثِ وقت** replaces آیتِ وقت on the launcher plate and on the home card:
-  a random hadith from the phone's hadith books, changed every 15 minutes by a
-  self-re-arming alarm (Android's own AppWidget period cannot go below 30).
-* **Share as a poster.** The share icon beside the card's heading draws a
-  1080 x 1350 wallpaper — gold frame, the matn in Hashmi Qalmi Arabic, its
-  Urdu tarjuma, the reference and the ShiaVerse mark — and hands it to the
-  system share sheet.
-* **The temperature arrives with the network.** While the badge has no reading
-  it retries every 20 seconds and on every app resume, so it fills in on its
-  own as soon as the phone is online.
-* **Faster updates, honest version.** The in-app updater downloads the split
-  for the phone's own CPU (79 MB instead of 116 MB on arm64), and
-  Settings › اپ ڈیٹ shows the version and versionCode read straight from the
-  package manager, never a constant.
+* **The Quran translation stops using dashes.** 3 963 verses carried `" — "`
+  where an Urdu sentence should end; every one of them now ends in `۔`, with
+  ayah and page ranges (`۱۶۵–۱۶۶`) left intact. Applied at the row and in the
+  search index, so the reader, search, the moment card, the plate, the poster
+  and daily study all agree.
+* **The shared poster reaches WhatsApp.** The PNG is written byte for byte,
+  handed over with `ClipData` and an explicit `grantUriPermission` for every app
+  that can take it, and the platform now answers with a status instead of a
+  boolean — so a share that fails says why and offers **گیلری میں**
+  (`Pictures/ShiaVerse`) instead of silently sending the text alone.
+* **دینی مسائل stays out of the APK.** The marja books are downloaded per book
+  and verified by digest; the collection screen says so, states the rights
+  position (own Urdu rendering of the published rulings, source link on every
+  answer, free, no ads, nothing sold, removal on request), and
+  `scripts/verify_apk_data.py` fails the build if one ever gets packed in.
+* **The launcher plate carries the day.** A `TextClock` for the time, the
+  app's own lunar calendar for the Islamic date (four hundred days published,
+  with a parity-checked Umm al-Qura fallback), the town, the weather, the
+  Gregorian day and the next prayer — and a tap opens ShiaVerse on the exact
+  narration shown, not on the home screen.
+* **No screenshot lock.** `FLAG_SECURE` is gone; obfuscation, no WebView
+  debugging and `allowBackup=false` stay.
 
-See [`docs/shiaverse-1-34-update.md`](docs/shiaverse-1-34-update.md).
+Install over 1.33.x/1.34.0 keeps every book, bookmark and reading position: same
+applicationId, same signing key, `versionCode` 10058 → 10059.
+
+See [`docs/shiaverse-1-35-update.md`](docs/shiaverse-1-35-update.md).
+
+## Historical release: 1.34.0+10058
+
+**کردار** — 1.34 is the owner's font, a taller phone-shaped screen, and a
+smaller, honest update:
+
+* **Hashmi Qalmi Arabic** is the app's only Arabic face; the AlQalam Quran
+  Majeed face is gone from the repository and the APK.
+* **Portrait everywhere, edge to edge on a tablet**, with book text 18 % larger
+  on a tablet only.
+* **حدیثِ وقت** on the launcher plate and the home card, changing itself every
+  15 minutes, with a **share poster** (1080 x 1350) beside the card's heading.
+* The split update is a third smaller than the universal APK, and Settings ›
+  اپ ڈیٹ reads the version from the package manager.
 
 ## Historical release: 1.32.0+10047
 

@@ -13,6 +13,28 @@ void main() {
     });
   });
 
+  group('Urdu full stops in the Quran translation', () {
+    test('turns a spaced em dash into a stop', () {
+      expect(
+        urduFullStops('اللہ — اس کے سوا کوئی معبود نہیں'),
+        'اللہ۔ اس کے سوا کوئی معبود نہیں',
+      );
+    });
+
+    test('tidies the spaces the swap leaves behind', () {
+      expect(urduFullStops('پہلا حصہ  —  دوسرا حصہ'), 'پہلا حصہ۔ دوسرا حصہ');
+      expect(urduFullStops('— شروع میں'), 'شروع میں');
+      expect(urduFullStops('آخر میں —'), 'آخر میں۔');
+      expect(urduFullStops('ایک — — دو'), 'ایک۔ دو');
+    });
+
+    test('leaves number ranges and untouched text alone', () {
+      expect(urduFullStops('آیات ۱۶۵–۱۶۶'), 'آیات ۱۶۵–۱۶۶');
+      expect(urduFullStops('سورہ بقرہ 72-73'), 'سورہ بقرہ 72-73');
+      expect(urduFullStops('کوئی ڈیش نہیں ہے۔'), 'کوئی ڈیش نہیں ہے۔');
+    });
+  });
+
   group('search tokens and FTS', () {
     test('normalizes diacritics and common letter variants', () {
       expect(normalizeArabicUrdu('آلِ كَافِيٌّ'), 'ال کافی');

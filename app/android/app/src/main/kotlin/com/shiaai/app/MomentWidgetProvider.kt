@@ -8,27 +8,37 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import java.io.File
+import java.util.Calendar
 import kotlin.random.Random
 
-/** **حدیثِ وقت** on the launcher: one hadith, with its source, changed by
- * itself every fifteen minutes.
+/** **حدیثِ وقت** on the launcher: one hadith, with the day it belongs to.
  *
- * The plate is cut for the cell the launcher gives it: a compact cell keeps a
- * shorter narration, its source, and the refresh button; a taller cell also
- * shows the next prayer and the Hijri date. Resizing triggers a fresh layout
- * selection, and both layouts carry the same view ids.
+ * The plate is a small window on the app, not a picture of one:
+ *
+ *  * the clock is a `TextClock`, so it ticks by itself without waking anything;
+ *  * the Islamic date is looked up in the four hundred days of the app's own
+ *    lunar calendar that the app publishes, and computed here only when that
+ *    list has run out (a phone that has not opened the app for over a year);
+ *  * the town and the weather come from the readings the app itself fetched,
+ *    and a reading older than ninety minutes is dropped rather than shown as
+ *    if it were current;
+ *  * the next prayer is the one the app calculated and is counting down to;
+ *  * the narration is a real row of a real hadith book on the phone, and it
+ *    carries that row's identity — so tapping it opens ShiaVerse on the very
+ *    page and the very line the plate is showing, not on the home screen.
  *
  * The narration is read from the hadith books on the phone (Ghurar al-Hikam,
  * Waseelat al-Hikmah, and the cache the app writes after it has opened them).
  * Quran verses are deliberately never used here: this plate is a hadith.
  * Built-in narrations are only the last resort, for a phone that has not
- * downloaded a hadith book yet.
+ * downloaded a hadith book yet — and they open the book itself, not a line.
  *
  * Android's own AppWidget period cannot go below 30 minutes, so the fifteen
  * minute cadence is an AlarmManager tick that re-arms itself — including after
@@ -85,12 +95,13 @@ class MomentWidgetProvider : AppWidgetProvider() {
         val options = manager.getAppWidgetOptions(id)
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        val compact = (minHeight in 1 until 160) || (minWidth in 1 until 210)
+        val compact = (minHeight in 1 until 170) || (minWidth in 1 until 210)
         val views = RemoteViews(
             context.packageName,
             if (compact) R.layout.moment_widget_small else R.layout.moment_widget,
         )
         val moments = loadMoments(context, compact)
+        if (moments.isEmpty()) return
         // Stable inside one fifteen-minute slot (a re-layout keeps the same
         // narration), a new one on every tick of the clock.
         val seed = if (stable) System.currentTimeMillis() / SLOT_MS + id * 31L else System.nanoTime()
@@ -101,6 +112,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
         if (selected == previous) selected = (selected + 1) % moments.size
         prefs.edit().putInt(key, selected).apply()
         val quote = moments[selected]
+
         views.setTextViewText(R.id.moment_text, quote.text)
         views.setTextViewText(R.id.moment_reference, quote.reference)
         views.setTextViewTextSize(
@@ -109,21 +121,41 @@ class MomentWidgetProvider : AppWidgetProvider() {
             quoteTextSizeSp(quote.text.length, compact),
         )
 
-        // The next prayer and the Hijri date, as the app itself calculates
-        // them. The widget reads them from the app's own preferences, so the
-        // plate on the home screen never disagrees with the card in the app.
+        // Everything else on the plate is the app's own reading of the day.
         val shared = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
         val nextPrayer = shared.getString("$FLUTTER_PREFIX$KEY_NEXT_PRAYER", null)
-        val hijri = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI", null)
+        val hijri = hijriLabel(shared)
+        val town = shared.getString("$FLUTTER_PREFIX$KEY_LOCATION", null)
+        val weather = weatherLine(shared)
+        val gregorian = gregorianLine()
+
         views.setTextViewText(R.id.moment_next_prayer, nextPrayer ?: "")
-        views.setTextViewText(R.id.moment_hijri, hijri ?: "")
+        views.setTextViewText(R.id.moment_hijri, hijri)
+        views.setTextViewText(R.id.moment_location, town ?: "")
+        views.setTextViewText(R.id.moment_weather, weather)
+        views.setTextViewText(R.id.moment_day, gregorian)
+
+        // A compact cell has no room for the full strip: it keeps the weather
+        // and hides the row of chips, which the full plate shows.
         views.setViewVisibility(
             R.id.moment_next_prayer,
             if (compact || nextPrayer.isNullOrEmpty()) View.GONE else View.VISIBLE,
         )
         views.setViewVisibility(
             R.id.moment_hijri,
-            if (compact || hijri.isNullOrEmpty()) View.GONE else View.VISIBLE,
+            if (compact || hijri.isEmpty()) View.GONE else View.VISIBLE,
+        )
+        views.setViewVisibility(
+            R.id.moment_location,
+            if (town.isNullOrEmpty()) View.GONE else View.VISIBLE,
+        )
+        views.setViewVisibility(
+            R.id.moment_weather,
+            if (weather.isEmpty()) View.GONE else View.VISIBLE,
+        )
+        views.setViewVisibility(
+            R.id.moment_day,
+            if (compact || gregorian.isEmpty()) View.GONE else View.VISIBLE,
         )
 
         val refreshIntent = Intent(context, MomentWidgetProvider::class.java).apply { action = ACTION_REFRESH }
@@ -131,12 +163,90 @@ class MomentWidgetProvider : AppWidgetProvider() {
             R.id.moment_refresh,
             PendingIntent.getBroadcast(context, id, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         )
-        val openIntent = Intent(context, MainActivity::class.java)
-        views.setOnClickPendingIntent(
-            R.id.moment_root,
-            PendingIntent.getActivity(context, id + 1000, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        )
+        // Tapping the narration opens the app on that narration. The link is the
+        // one the app already answers (`shiaai://reader?book=…&record_id=…`), so
+        // the reader lands on the same line they were just reading on the home
+        // screen — same book, same chapter, same page.
+        views.setOnClickPendingIntent(R.id.moment_text, openIntent(context, id, quote))
+        views.setOnClickPendingIntent(R.id.moment_root, openIntent(context, id, quote))
         manager.updateAppWidget(id, views)
+    }
+
+    /// Yesterday's plate had a plain `MainActivity` intent; today's carries the
+    /// narration's address. A fallback line has no address, and opens the app.
+    private fun openIntent(context: Context, id: Int, quote: Moment): PendingIntent {
+        val link = quote.link
+        val intent = Intent(context, MainActivity::class.java)
+        if (link != null) {
+            intent.action = Intent.ACTION_VIEW
+            intent.data = Uri.parse(link)
+        }
+        return PendingIntent.getActivity(
+            context,
+            id + 1000,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /// `جمعہ، 20 دسمبر` — the plain civil day, so the plate always has a date
+    /// even on a phone that has no Hijri list yet.
+    private fun gregorianLine(): String {
+        val calendar = Calendar.getInstance()
+        val days = arrayOf("اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ")
+        val months = arrayOf(
+            "جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون",
+            "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر",
+        )
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        val weekday = days[calendar.get(Calendar.DAY_OF_WEEK) - 1]
+        val month = months[calendar.get(Calendar.MONTH)]
+        return "$weekday، $day $month"
+    }
+
+    /// The Islamic date: the app's own calendar first, the built-in one only
+    /// when that list has aged out.
+    private fun hijriLabel(shared: android.content.SharedPreferences): String {
+        val adjust = shared.getInt("$FLUTTER_PREFIX$KEY_HIJRI_ADJUST", 0)
+        val raw = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_DAYS", null)
+        val start = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_START", null)
+        if (!raw.isNullOrEmpty() && !start.isNullOrEmpty()) {
+            try {
+                val parts = start.split("-")
+                if (parts.size == 3) {
+                    val calendar = Calendar.getInstance()
+                    val today = HijriCalendar.julianDayNumber(
+                        calendar.get(Calendar.YEAR),
+                        calendar.get(Calendar.MONTH) + 1,
+                        calendar.get(Calendar.DAY_OF_MONTH),
+                    )
+                    val startDay = HijriCalendar.julianDayNumber(
+                        parts[0].toInt(),
+                        parts[1].toInt(),
+                        parts[2].toInt(),
+                    )
+                    val index = today - startDay
+                    val list = JSONArray(raw)
+                    if (index in 0 until list.length()) {
+                        val label = list.optString(index, "")
+                        if (label.isNotEmpty()) return label
+                    }
+                }
+            } catch (_: Exception) {
+                // A damaged list is no reason to show no date at all.
+            }
+        }
+        return HijriCalendar.label(System.currentTimeMillis(), adjust)
+    }
+
+    /// `27°  صاف` — or nothing, when the app's last reading is too old to pass
+    /// off as the current weather.
+    private fun weatherLine(shared: android.content.SharedPreferences): String {
+        val temperature = shared.getString("$FLUTTER_PREFIX$KEY_TEMPERATURE", null) ?: return ""
+        val at = shared.getLong("$FLUTTER_PREFIX$KEY_WEATHER_AT", 0L)
+        if (at <= 0L || System.currentTimeMillis() - at > WEATHER_FRESH_MS) return ""
+        val word = shared.getString("$FLUTTER_PREFIX$KEY_WEATHER", null).orEmpty()
+        return if (word.isEmpty()) "$temperature°" else "$temperature°  $word"
     }
 
     private fun quoteTextSizeSp(length: Int, compact: Boolean): Float = when {
@@ -152,6 +262,8 @@ class MomentWidgetProvider : AppWidgetProvider() {
         val text: String,
         val reference: String,
         val kind: String = "حدیث",
+        /// The row's address in the app: `shiaai://reader?book=…&record_id=…`.
+        val link: String? = null,
     )
 
     companion object {
@@ -162,6 +274,9 @@ class MomentWidgetProvider : AppWidgetProvider() {
         /** Fifteen minutes: how often the plate shows a different hadith. */
         private const val SLOT_MS = 15L * 60L * 1000L
         private const val TICK_REQUEST = 43821
+
+        /** A weather reading older than this is hidden, not shown as current. */
+        private const val WEATHER_FRESH_MS = 90L * 60L * 1000L
 
         /** Arms the next fifteen-minute tick. Android's AppWidget period
          * cannot go below 30 minutes, hence the alarm. */
@@ -205,7 +320,13 @@ class MomentWidgetProvider : AppWidgetProvider() {
         private const val FLUTTER_PREFS = "FlutterSharedPreferences"
         private const val FLUTTER_PREFIX = "flutter."
         private const val KEY_NEXT_PRAYER = "widget_next_prayer"
-        private const val KEY_HIJRI = "widget_hijri"
+        private const val KEY_HIJRI_ADJUST = "widget_hijri_adjust"
+        private const val KEY_HIJRI_DAYS = "widget_hijri_days"
+        private const val KEY_HIJRI_START = "widget_hijri_start"
+        private const val KEY_LOCATION = "widget_location"
+        private const val KEY_TEMPERATURE = "widget_temperature"
+        private const val KEY_WEATHER = "widget_weather"
+        private const val KEY_WEATHER_AT = "widget_weather_at"
         private const val KEY_MOMENTS = "widget_moments"
         private const val KEY_DB_DIR = "widget_db_dir"
 
@@ -225,8 +346,8 @@ class MomentWidgetProvider : AppWidgetProvider() {
             // show longer hadith with a proportionally smaller font.
             val maxCharacters = if (compact) 70 else 140
             val live = ArrayList<Moment>(24)
-            live += queryHadith(databaseFile(context, "hakam.db"), "غرر الحکم", maxCharacters)
-            live += queryHadith(databaseFile(context, "hidaya.db"), "وسیلۃ الحکم", maxCharacters)
+            live += queryHadith(databaseFile(context, "hakam.db"), "hakam", "غرر الحکم", maxCharacters)
+            live += queryHadith(databaseFile(context, "hidaya.db"), "hidaya", "وسیلۃ الحکم", maxCharacters)
             if (live.isNotEmpty()) return live
             val cached = loadCached(context)
                 .filter { it.kind != "آیت" && it.text.length <= maxCharacters }
@@ -247,26 +368,48 @@ class MomentWidgetProvider : AppWidgetProvider() {
             return candidates.firstOrNull { it.isFile && it.length() > 1024L }
         }
 
-        private fun queryHadith(file: File?, label: String, maxCharacters: Int): List<Moment> {
+        /// The address the app opens for one narration. The record id is the
+        /// same `Parags` key the Dart side resolves, so the reader lands on the
+        /// exact line; the section id puts the right chapter behind it.
+        private fun linkFor(book: String, recordId: Long, sectionId: Long): String? {
+            if (recordId <= 0) return null
+            val path = "book=$book&record_id=$recordId" + if (sectionId > 0) "&section_id=$sectionId" else ""
+            return "shiaai://reader?$path"
+        }
+
+        private fun queryHadith(
+            file: File?,
+            book: String,
+            label: String,
+            maxCharacters: Int,
+        ): List<Moment> {
             if (file == null) return emptyList()
             val sql = """
-                SELECT p.mean, p.txt, COALESCE(s.title, '')
+                SELECT COALESCE(NULLIF(p.ID, ''), -p.rowid) AS record_id,
+                       COALESCE(p.Secid, 0) AS section_id,
+                       p.mean, p.txt, COALESCE(s.title, '')
                 FROM Parags AS p
                 LEFT JOIN Sections AS s ON s.Secid = p.Secid
                 WHERE LENGTH(COALESCE(p.mean, '')) BETWEEN 12 AND $maxCharacters
                   AND LENGTH(COALESCE(p.txt, '')) BETWEEN 6 AND ${maxCharacters + 20}
-                ORDER BY RANDOM() LIMIT 10
+                ORDER BY RANDOM() LIMIT 12
             """.trimIndent()
             return query(file, sql) { cursor ->
-                val urdu = cursor.getString(0)?.trim().orEmpty()
-                val arabic = cursor.getString(1)?.trim().orEmpty()
-                val section = cursor.getString(2)?.trim().orEmpty()
+                val recordId = cursor.getLong(0)
+                val sectionId = cursor.getLong(1)
+                val urdu = cursor.getString(2)?.trim().orEmpty()
+                val arabic = cursor.getString(3)?.trim().orEmpty()
+                val section = cursor.getString(4)?.trim().orEmpty()
                 // The Urdu line is the translation the reader wants to read;
                 // the Arabic matn is the fallback when a book carries no
                 // translation for that narration.
                 val text = urdu.ifBlank { arabic }
                 if (text.length < 8) null
-                else Moment(text, if (section.isBlank()) label else "$label — $section")
+                else Moment(
+                    text,
+                    if (section.isBlank()) label else "$label — $section",
+                    link = linkFor(book, recordId, sectionId),
+                )
             }
         }
 
@@ -309,7 +452,12 @@ class MomentWidgetProvider : AppWidgetProvider() {
                         val text = item.optString("text").trim()
                         val reference = item.optString("reference").trim()
                         if (text.isEmpty()) continue
-                        add(Moment(text, reference, item.optString("kind").ifBlank { "حدیث" }))
+                        val link = linkFor(
+                            item.optString("book"),
+                            item.optLong("record_id", 0L),
+                            item.optLong("section_id", 0L),
+                        )
+                        add(Moment(text, reference, item.optString("kind").ifBlank { "حدیث" }, link))
                     }
                 }
             } catch (_: Exception) {
