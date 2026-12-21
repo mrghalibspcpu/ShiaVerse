@@ -1,6 +1,17 @@
 # ShiaVerse
 
-## Current release: 1.35.1+10060
+## Current release: 1.35.2+10061
+
+**کردار** — 1.35.2 fixes the plate that went blank. 1.35.1's widget drew its
+frame, title, clock and refresh button, and nothing else: `getInt` on a value
+Flutter had stored as a Java long threw a `ClassCastException` before the first
+`setTextViewText`, so the launcher kept the empty layout it had inflated. Both
+preference readers now accept what is actually stored, `updateOne` can no longer
+lose the whole plate (any failure still paints a minimal hadith plate and logs
+the reason), `refreshAll` guards each widget on its own, and a taller plate holds
+more lines of a long narration.
+
+## Previous release: 1.35.1+10060
 
 **کردار** — 1.35.1 is the fix for the one thing 1.35 got wrong, and a plate
 that reads the clock out loud:
@@ -19,7 +30,7 @@ that reads the clock out loud:
   appbundle`, same key, same obfuscation) and published as
   `ShiaVerse-<version>.aab` next to the APKs.
 
-## Previous release: 1.35.0+10059
+## Older release: 1.35.0+10059
 
 **کردار** — 1.35 is the tarjuma's punctuation, a poster that actually arrives,
 and a launcher plate that knows the day:

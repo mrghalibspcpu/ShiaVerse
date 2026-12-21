@@ -90,6 +90,43 @@ class MomentWidgetProvider : AppWidgetProvider() {
     }
 
     private fun updateOne(context: Context, manager: AppWidgetManager, id: Int, stable: Boolean) {
+        try {
+            paintOne(context, manager, id, stable)
+        } catch (error: Throwable) {
+            // 1.35.1 shipped a plate that drew its static rows and nothing else:
+            // `SharedPreferences.getInt` on a value Dart had written as a long
+            // threw, and every action after it was lost. A widget must never go
+            // quiet like that again — an unreadable preference now costs one
+            // reading of the day, not the whole hadith.
+            android.util.Log.w("ShiaVerse", "moment widget update failed", error)
+            try {
+                paintEmergency(context, manager, id)
+            } catch (_: Throwable) {
+                // Nothing left to try; the launcher keeps its last plate.
+            }
+        }
+    }
+
+    /// The smallest plate that is still a plate: a narration and its source,
+    /// with no sizes, no dates and no links to go wrong.
+    private fun paintEmergency(context: Context, manager: AppWidgetManager, id: Int) {
+        val views = RemoteViews(context.packageName, R.layout.moment_widget_small)
+        val quote = fallbackMoments.first()
+        views.setTextViewText(R.id.moment_text, quote.text)
+        views.setTextViewText(R.id.moment_reference, quote.reference)
+        views.setOnClickPendingIntent(
+            R.id.moment_root,
+            PendingIntent.getActivity(
+                context,
+                id + 1000,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
+        manager.updateAppWidget(id, views)
+    }
+
+    private fun paintOne(context: Context, manager: AppWidgetManager, id: Int, stable: Boolean) {
         // The launcher tells the widget how much room it has. A cell shorter
         // than a full row of text gets the compact plate.
         val options = manager.getAppWidgetOptions(id)
@@ -131,6 +168,13 @@ class MomentWidgetProvider : AppWidgetProvider() {
             R.id.moment_clock,
             TypedValue.COMPLEX_UNIT_SP,
             (if (compact) 17f else 22f) * scale,
+        )
+        // A taller plate may hold more of a long narration; a small one keeps
+        // its three lines and lets the reader open the rest in the app.
+        views.setInt(
+            R.id.moment_text,
+            "setMaxLines",
+            ((if (compact) 3 else 4) * scale).toInt().coerceIn(3, 8),
         )
         val small = (if (compact) 9.5f else 10f) * scale
         listOf(
@@ -232,7 +276,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
     /// The Islamic date: the app's own calendar first, the built-in one only
     /// when that list has aged out.
     private fun hijriLabel(shared: android.content.SharedPreferences): String {
-        val adjust = shared.getInt("$FLUTTER_PREFIX$KEY_HIJRI_ADJUST", 0)
+        val adjust = intPreference(shared, "$FLUTTER_PREFIX$KEY_HIJRI_ADJUST", 0)
         val raw = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_DAYS", null)
         val start = shared.getString("$FLUTTER_PREFIX$KEY_HIJRI_START", null)
         if (!raw.isNullOrEmpty() && !start.isNullOrEmpty()) {
@@ -268,7 +312,7 @@ class MomentWidgetProvider : AppWidgetProvider() {
     /// off as the current weather.
     private fun weatherLine(shared: android.content.SharedPreferences): String {
         val temperature = shared.getString("$FLUTTER_PREFIX$KEY_TEMPERATURE", null) ?: return ""
-        val at = shared.getLong("$FLUTTER_PREFIX$KEY_WEATHER_AT", 0L)
+        val at = longPreference(shared, "$FLUTTER_PREFIX$KEY_WEATHER_AT", 0L)
         if (at <= 0L || System.currentTimeMillis() - at > WEATHER_FRESH_MS) return ""
         val word = shared.getString("$FLUTTER_PREFIX$KEY_WEATHER", null).orEmpty()
         return if (word.isEmpty()) "$temperature°" else "$temperature°  $word"
@@ -285,6 +329,38 @@ class MomentWidgetProvider : AppWidgetProvider() {
         val heightFactor = minHeight / 145f
         val factor = kotlin.math.sqrt(widthFactor * heightFactor)
         return factor.coerceIn(0.82f, 1.75f)
+    }
+
+    /// Dart writes every `SharedPreferences` integer as a Java **long**
+    /// (`putLong`), so `getInt` on one of those keys throws a
+    /// `ClassCastException` — which is precisely how the 1.35.1 plate went
+    /// blank. These two read whatever is actually stored.
+    private fun intPreference(
+        shared: android.content.SharedPreferences,
+        key: String,
+        fallback: Int,
+    ): Int = try {
+        shared.getInt(key, fallback)
+    } catch (_: ClassCastException) {
+        try {
+            shared.getLong(key, fallback.toLong()).toInt()
+        } catch (_: ClassCastException) {
+            shared.getString(key, null)?.toIntOrNull() ?: fallback
+        }
+    }
+
+    private fun longPreference(
+        shared: android.content.SharedPreferences,
+        key: String,
+        fallback: Long,
+    ): Long = try {
+        shared.getLong(key, fallback)
+    } catch (_: ClassCastException) {
+        try {
+            shared.getInt(key, fallback.toInt()).toLong()
+        } catch (_: ClassCastException) {
+            shared.getString(key, null)?.toLongOrNull() ?: fallback
+        }
     }
 
     private fun quoteTextSizeSp(length: Int, compact: Boolean): Float = when {
@@ -373,7 +449,15 @@ class MomentWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, MomentWidgetProvider::class.java))
             val provider = MomentWidgetProvider()
-            ids.forEach { provider.updateOne(context, manager, it, stable = false) }
+            ids.forEach { id ->
+                // updateOne already falls back to a minimal plate, but a throw
+                // from inside that fallback must not cost the other widgets —
+                // or the tick that re-arms this one — their turn.
+                try {
+                    provider.updateOne(context, manager, id, stable = false)
+                } catch (_: Throwable) {
+                }
+            }
         }
 
         /** Hadith first (Ghurar al-Hikam, then Waseelat al-Hikmah). The app's

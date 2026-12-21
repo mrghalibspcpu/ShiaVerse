@@ -2,10 +2,10 @@ name: shiaverse
 publish_to: "none"
 description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
-# 1.35.0 release (10059) so this APK installs as an update without uninstalling.
+# 1.35.1 release (10060) so this APK installs as an update without uninstalling.
 # Bump BOTH parts on every published build: an update that keeps the old
 # versionName is why "About" appeared to show the previous version.
-version: 1.35.1+10060
+version: 1.35.2+10061
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
