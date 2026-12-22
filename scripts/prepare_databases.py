@@ -49,7 +49,7 @@ from database_specs import (  # noqa: E402
 # (assets are replaced with --clobber) without apps noticing.
 DOWNLOAD_BASE_URLS = (
     # Primary ShiaVerse release (databases-v2) plus raw-assets fallback for
-    # uncompressed standalone files. Never fall back to legacy Shia-Ai releases,
+    # uncompressed standalone files. Never fall back to the legacy repository's releases,
     # whose older .gz files had different schemas/checksums and corrupt `.part`
     # Range-resume buffers!
     "https://github.com/mrghalibspcpu/ShiaVerse/releases/download/databases-v2/",

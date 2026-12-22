@@ -46,7 +46,7 @@ flutter:
     - assets/databases/
     - assets/database-manifest.json
     # Only images the UI actually paints are bundled: `logo.png` and
-    # `tasneemlogo.png` stayed behind when the ShiaVerse plate replaced them,
+    # the earlier logo files stayed behind when the ShiaVerse plate replaced them,
     # and every bundled byte is APK size and unpack time.
     - assets/images/shiaverse_icon.png
     - assets/images/splash_wallpaper.jpg

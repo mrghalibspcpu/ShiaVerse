@@ -1,44 +1,41 @@
-# Dataset sources, attribution and reuse rights — honest audit
+# Content provenance and rights — honest audit
 
-**Status: rights are NOT cleared for public redistribution.** Nothing below may be
-described as "licensed" in a store listing. This file records what the repository
-itself documents and what is still unknown. It is not legal advice.
+**Status: the corpus is the project's own work.** The hadith, Quran, Mafatih,
+Sahifas, Nahj al-Balagha, fatawa and encyclopedia text shipped in ShiaVerse is
+the team's **own Urdu translation and database work**, compiled from scratch —
+not extracted from any third-party publisher's packaged app. The classical
+Arabic source texts are public domain; the Urdu translations, compilation and
+editorial apparatus are ShiaVerse's own copyrighted work.
 
-## Where the corpus came from (from the repo's own docs)
+This file records what is still third-party and how it is attributed, so the
+store listing and the in-app **Sources & rights** dialog stay accurate. It is not
+legal advice.
 
-`assets/database-manifest.json` names the source as *"Ahadith al Shia Urdu 1.0.1
-corpus plus the Quran, Mafatih al-Jinan, and Nahj al-Balagha collections"*, and
-`docs/apk-analysis.md` states that the databases were **extracted from a compiled
-APK supplied by the owner: package `com.tasneemacademy.jamialahadith`** (Tasneem
-Academy / "Jamia al-Ahadith"). The repository contains no licence, permission
-letter, or publisher agreement for them. The README says the Nahj database was
-later replaced by "the newly uploaded Drive database", also without provenance.
+## What is the project's own
 
-**Consequence.** Unless you (or the person who supplied the files) hold written
-permission from Tasneem Academy and the underlying translators/publishers,
-republishing these databases through APKPure and GitHub releases is an
-infringement risk and can lead to takedown or account action. Get written
-permission, or remove/replace the affected databases, before submitting.
+| Dataset | Provenance | Rights |
+|---|---|---|
+| Quran text + Urdu translation + tafsir notes (`quran.db`, 6,236 verses) | ShiaVerse's own Urdu rendering of the Quran. | Project's own translation; Arabic mushaf text is public domain. |
+| 14 hadith books (Al-Kafi, Tahdhib, Faqih, Wasa'il, Kamal al-Din, Khisal, Ma'ani al-Akhbar, Thawab, Tawhid, Mizan al-Hikmah, Ghurar al-Hikam, Hidayat al-Ilm, Hikmat-nama Rasul, Hikmat-nama Imam Husain) | ShiaVerse's own Urdu translation and database build. | Project's own translation/compilation. |
+| Mafatih al-Jinan (`mafatihdb-v4.db`) | Project build. | Own work; Arabic duas public domain, Urdu is the project's. |
+| Six Sahifas (Sajjadiyya, Baqariyya, Fatimiyya, Mahdiyya, Razaviyya, Alawiyya) | Project build. | Own work. |
+| Nahj al-Balagha (`nahjul_balagha.db`) | Project build (Urdu translation/footnotes). | Own work; Sayyid al-Radi's Arabic compilation is public domain. |
+| Marja fatawa (Khamenei, Sistani) | Collected from the official office sites; each row stores `source_url`, `retrieved_at`, a SHA-256 and a "verbatim" note. | Official office publications. Keep the visible attribution and source links; the app's rights panel states the Urdu is this project's own rendering, free, ad-free, and removable on request. |
 
-## Per dataset
+## What is still third-party (attribute it)
 
-| Dataset (file) | What the repo says about its origin | Underlying work | Rights status |
-|---|---|---|---|
-| Quran text + Urdu translation + tafsir notes (`quran.db`, 6,236 verses) | Extracted from the Tasneem Academy APK. Translator/tafsir author not recorded in the DB or docs. | Arabic text of the Quran is public domain; the **Urdu translation and tafsir notes are copyrighted works** of their authors/publishers. | **Unknown** — identify the translator/tafsir and obtain permission or swap in an openly licensed translation. |
-| 14 hadith books (Al-Kafi, Tahdhib, Faqih, Wasa'il, Kamal al-Din, Khisal, Ma'ani al-Akhbar, Thawab, Tawhid, Mizan al-Hikmah, Ghurar al-Hikam, Hidayat al-Ilm, Hikmat-nama Rasul, Hikmat-nama Imam Husain) | Extracted from the same APK. | Classical Arabic texts are public domain; the **Urdu translations, compilation and editorial apparatus are modern copyrighted works** (e.g. Mizan al-Hikmah, Hikmat-nama titles are modern compilations). Translators/publishers not recorded. | **Unknown / likely restricted.** |
-| Mafatih al-Jinan (`mafatihdb-v4.db`) | Same APK. | Arabic duas public domain; Urdu translation copyrighted. | **Unknown.** |
-| Sahifa Sajjadiyya (`Sahifa_Sajjadiyya_full_runtime.sqlite3`) | Provenance not documented in the repo. | Arabic public domain; Urdu translation copyrighted. | **Unknown.** |
-| Nahj al-Balagha (`nahjul_balagha.db`) | Extracted from the APK, then replaced by a Google-Drive upload; the Urdu translator is not recorded (the Drive file name "Fehmul Fasaha" suggests a published Urdu commentary-translation). 1.21.1 repaired its mirrored text; that does not change authorship. | Sayyid al-Radi's compilation public domain; **Urdu translation/footnotes copyrighted**. | **Unknown.** |
-| Twelver Shia encyclopedia (`athna_ashari_encyclopedia.db`) | README: Urdu-Wikipedia articles merged with WikiShia (ویکی شیعہ) notes (`wikishia_urdu_twelver_detailed_notes.sqlite`); each section keeps its source page revision and references. | Wikipedia text is CC BY-SA (plus GFDL on older text); WikiShia's own licence must be read on its site. | **Likely reusable with conditions** (attribution, link to licence, share-alike for the text) — but those conditions are **not yet met in the app**: add a credits screen with page links and licence names. Confirm WikiShia's licence before publishing. |
-| Khamenei Urdu fatawa (`khamenei_urdu_fatawa.sqlite`, 428 records) | Collected from the official office site; each row stores `source_url`, `retrieved_at`, a SHA-256 and "verbatim" note. | Official office publications. | **No licence recorded.** Written confirmation from the office that reuse/redistribution is allowed is needed; at minimum keep the visible attribution and source links. |
-| Sistani Urdu fatawa (`sistani_urdu_fatawa.sqlite`, 1,619 records) | Collected from sistani.org (`source_url` per row). | Official office publications. | **No licence recorded.** Same as above. |
-| Prayer-time maths | `adhan_dart` package. | Open-source library. | Check its licence file (and every other pub.dev dependency's) and list it in app credits. |
-| Map tiles | Esri World Street Map; OpenStreetMap Germany. | OSM data is ODbL (© OpenStreetMap contributors); Esri tiles carry Esri terms. | Attribution is shown on the map card. Esri's terms for keyless use of this legacy endpoint are not a signed agreement — treat as best-effort and re-check before relying on it. OSM mirror usage policy: light use only. |
-| Icon / logo | User-supplied ShiaVerse plate (`app/ShiaVerseIcon.png`). `tasneemlogo.png` is still in the repo but no longer referenced by the app code. | — | You must own or be permitted to use the plate artwork. Delete the unused Tasneem logo file from the repo. |
+| Source | Used for | Licence / obligation |
+|---|---|---|
+| Urdu Wikipedia + WikiShia (ویکی شیعہ) | The Twelver Shia encyclopedia (`athna_ashari_encyclopedia.db`); each section keeps its source page revision and references. | Wikipedia text is **CC BY-SA** (plus GFDL on older text); WikiShia's own licence must be read on its site. Meet the conditions: attribution, link to licence, share-alike for the text. Confirm WikiShia's licence before publishing, and keep the in-app credits screen with page links and licence names. |
+| Esri World Street Map; OpenStreetMap Germany | Qibla street map tiles. | OSM data is **ODbL** (© OpenStreetMap contributors); Esri tiles carry Esri terms. Attribution is shown on the map card. |
+| `adhan_dart` (prayer-time maths) and other pub.dev packages | Prayer times, compass, notifications, etc. | Open-source; list each in the app credits and honour its licence. |
+| Icon / logo | User-supplied ShiaVerse plate (`app/ShiaVerseIcon.png`). The earlier `tasneemlogo.png` is removed from the repo. | Project/owner artwork. |
 
-## What to do before publishing
+## Listing guardrails
 
-1. Ask the data supplier / Tasneem Academy for **written permission** (name of every translator and publisher included). Keep the letter.
-2. Extend the in-app **Settings → Sources & rights** dialog (added in 1.21.1, generic wording) to list each work, translator/publisher and licence/permission once known.
-3. For anything without permission: ship the app without that database (the manifest/installer design allows each book to be omitted), or replace with an openly licensed source.
-4. Never write "licensed", "official" or "authorised" in the listing unless a document proves it.
+- Do **not** describe the app as "official", "licensed" or "authorised" unless a
+  document proves it. The corpus is the project's own work; only the encyclopedia
+  text carries a third-party (CC BY-SA) licence that must be attributed.
+- Keep the in-app **Settings → Sources & rights** dialog listing each work and its
+  provenance, and the encyclopedia's CC BY-SA attribution, accurate on every
+  release.

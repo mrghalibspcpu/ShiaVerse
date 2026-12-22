@@ -61,7 +61,7 @@ class CommunityStatsService {
 
   /// Public counters maintained in the repository's main branch.
   static final Uri statsUrl = Uri.parse(
-    'https://raw.githubusercontent.com/mrghalibspcpu/Shia-Ai/main/community_stats/stats.json',
+    'https://raw.githubusercontent.com/mrghalibspcpu/ShiaVerse/main/community_stats/stats.json',
   );
 
   static const _statsKey = 'community_stats_cache_v1';

@@ -69,7 +69,7 @@ class OnlinePlaces {
 
   /// OpenStreetMap's usage policy asks every client to identify itself.
   static const String userAgent =
-      'ShiaVerse/1.9 (Android prayer times; https://github.com/mrghalibspcpu/Shia-Ai)';
+      'ShiaVerse/1.9 (Android prayer times; https://github.com/mrghalibspcpu/ShiaVerse)';
 
   static const Map<String, String> _headers = <String, String>{
     'User-Agent': userAgent,

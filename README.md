@@ -615,7 +615,7 @@ The 1.5 work (background search index, cached bookmarks, lazy readers) also
 applies here, and the last-seen strip keeps it that way: the whole home screen
 still reads `SharedPreferences` once for the strip instead of once per card, the
 chips are built lazily as they scroll in, and only the two images the UI
-actually paints are bundled — `logo.png` and `tasneemlogo.png` left the bundle
+actually paints are bundled — the earlier logo files left the bundle
 when the ShiaVerse plate replaced them, which is dead weight off the APK and off
 first-launch unpack.
 

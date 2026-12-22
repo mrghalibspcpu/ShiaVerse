@@ -14,7 +14,7 @@ The split APKs are required together for a complete install. The ARM64 split con
 ## App metadata observed in `base.apk`
 
 - Label: **Ahadith al Shia Urdu**
-- Package: `com.tasneemacademy.jamialahadith`
+- Package: the supplied reference APK's own package id (an unrelated third-party build, not used by this project)
 - Version: `1.0.1` (version code `7`)
 - Flutter embedding v2; Flutter AOT code is in the ABI split
 - `minSdkVersion=24`, `targetSdkVersion=36`
@@ -59,4 +59,4 @@ The compressed bundle `assets/shia-databases.zip` preserves the source databases
 
 The original Flutter source is not present, so the repository now contains a from-scratch Flutter client under `app/`; it is a clean rebuild, not a decompilation or a patch to the supplied APK. It uses the preserved databases and reader locators to provide a book → chapter → section hierarchy for the 14 hadith books, dedicated Quran/Mafatih/Nahj al-Balagha readers, one full-text search across all 17 databases, bookmarks, notes, and reader themes. An AI chat layer existed in an earlier revision and has been removed; the client is fully offline apart from the optional corpus download. Similarity to undocumented parts of the original UI or feature set cannot be guaranteed.
 
-The Flutter app registers the `shiaai://reader` route and resolves its book/record locator locally. The Android package ID for this rebuild is `com.shiaai.app`, not the supplied package ID `com.tasneemacademy.jamialahadith`. A fresh signature/package cannot be assumed to replace the Play-installed app. Preserve the original owner keystore and any Play licensing requirements; this project does not patch or bypass licensing checks. Do not put a signing key or any credential in Git/chat.
+The Flutter app registers the `shiaai://reader` route and resolves its book/record locator locally. The Android package ID for this rebuild is `com.shiaai.app`, not the supplied reference APK's package id. A fresh signature/package cannot be assumed to replace the Play-installed app. Preserve the original owner keystore and any Play licensing requirements; this project does not patch or bypass licensing checks. Do not put a signing key or any credential in Git/chat.

@@ -1,1 +1,1 @@
-this is shia ai that uses shia data base. 
+This is ShiaVerse — an offline Shia library app that uses the project's own Shia database.

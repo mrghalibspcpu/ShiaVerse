@@ -83,7 +83,7 @@ icon, and `launch_background.xml` paints the icon's own navy (`#05061A`) instead
 of white, so the tap-to-first-frame flash is gone.
 
 `app/pubspec.yaml` bundles only what the UI paints: `shiaverse_icon.png` plus
-the two marja portraits. `logo.png` and `tasneemlogo.png` are no longer
+the two marja portraits. the earlier logo files are no longer
 referenced by any screen, so they left the bundle — a few hundred kilobytes less
 APK and less to unpack on first launch. The files stay in the repository.
 
