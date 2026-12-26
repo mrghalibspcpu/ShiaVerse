@@ -510,6 +510,13 @@ jobs:
       # never changes, so the download never restarts), and a fixed name means
       # a second build silently replaces the file under a reader who is
       # downloading it — which is exactly how "the APK is invalid" happens.
+      #
+      # Since 1.36.0 the asset also carries an `-apkpure` suffix on purpose:
+      # the in-app updater in 1.35.x offers any release carrying an asset
+      # named exactly `ShiaVerse-<version>.apk` (or `-<abi>.apk`), and the
+      # owner does not want 1.35.3 installs offered 1.36.0 yet. The suffixed
+      # name keeps the file downloadable here while the updater sees nothing.
+      # When 1.36.0 is meant to be offered as an update, drop the suffix.
       - name: Publish the APK download
         if: github.event_name == 'push'
         env:
@@ -518,7 +525,7 @@ jobs:
           set -euo pipefail
           version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
           tag="app-v${version%%+*}"
-          asset="ShiaVerse-${version%%+*}.apk"
+          asset="ShiaVerse-${version%%+*}-apkpure.apk"
           apk=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
           test -n "$apk"
           size=$(stat -c%s "$apk")
@@ -535,6 +542,7 @@ jobs:
             echo '```'
             echo
             echo "Before publishing, this APK was clean-installed and launched on an Android 15 emulator. SHA-256 above is for the exact release bytes."
+            echo "APKPure (direct-download) edition. The -apkpure suffix is deliberate: 1.35.3 installs are not offered this build as an in-app update yet." 
             echo "If installation fails on your phone, send the phone model and Android version; do not uninstall a working copy just to try again."
           } > build/apk-release/notes.md
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -560,7 +568,7 @@ jobs:
           set -euo pipefail
           version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
           tag="app-v${version%%+*}"
-          asset="ShiaVerse-${version%%+*}.apk"
+          asset="ShiaVerse-${version%%+*}-apkpure.apk"
           mkdir -p build/verify
           for attempt in 1 2 3 4 5; do
             if gh release download "$tag" -p "$asset" -D build/verify --clobber; then break; fi
@@ -612,7 +620,7 @@ jobs:
               echo "::error title=Missing split APK::$src was not built"
               exit 1
             fi
-            asset="$base-$abi.apk"
+            asset="$base-$abi-apkpure.apk"
             cp "$src" "build/apk-abi/$asset"
             size=$(stat -c%s "$src")
             sha=$(sha256sum "$src" | cut -d' ' -f1)
@@ -661,6 +669,42 @@ jobs:
           } >> build/apk-release/notes.md
           gh release edit "$tag" --notes-file build/apk-release/notes.md
           echo "::notice title=Play Store bundle::$base-playstore.aab size=$size sha256=$sha"
+
+      # A phone-installable build of the Play edition, uploaded as a workflow
+      # artifact ONLY — never as a release asset. It exists so the owner can
+      # verify on a real phone that the Play edition really has no recitation
+      # section, no fatawa downloads and no self-updater. It must never be
+      # published under a release asset named ShiaVerse-<version>.apk: that
+      # exact name is what the 1.35.x in-app updater looks for.
+      - name: Build the Play edition test APK
+        working-directory: app
+        shell: bash
+        env:
+          SHIA_DATA_BASE_URL: ${{ vars.SHIA_DATA_BASE_URL }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')
+          flutter build apk --release --flavor playstore --obfuscate --split-debug-info=build/debug-symbols-play --android-skip-build-dependency-validation --dart-define=PLAY_STORE=true --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL"
+          src=$(find build/app/outputs/flutter-apk -name 'app-playstore-release.apk' | head -1)
+          test -n "$src"
+          mkdir -p ../build/playstore-test
+          cp "$src" "../build/playstore-test/ShiaVerse-${version%%+*}-playstore-test.apk"
+          file="../build/playstore-test/ShiaVerse-${version%%+*}-playstore-test.apk"
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          {
+            echo "### Play edition test APK"
+            echo "- file: \`ShiaVerse-${version%%+*}-playstore-test.apk\` ($(stat -c%s "$file") bytes)"
+            echo "- sha-256: \`$sha\`"
+            echo "- The Play edition on a phone: no recitation section, no fatawa downloads, no self-updater. Test artifact only — not for APKPure, not a release asset."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Play edition test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShiaVerse-PlayStore-Test-APK
+          path: build/playstore-test/*.apk
+          if-no-files-found: error
+          retention-days: 30
 
       # The same APK inside a zip, published next to it: some phones and
       # messengers refuse to download or forward a bare .apk file.
