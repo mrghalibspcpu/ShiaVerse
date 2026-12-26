@@ -1,17 +1,20 @@
 # Google Play submission — ShiaVerse 1.36.0 (Play Store edition AAB)
 
-**Read this first — signing.** The AAB delivered with this package is signed
-with the repository's public CI key (`app/android/ci-signing/`), exactly like
-the APKPure APKs. That key's passphrase is in the public workflow file, so it
-is fine as a *test* upload key but it should not be the permanent Play upload
-key. Before the first production upload, generate your **own private upload
-key**, keep a backup somewhere safe (USB drive / password manager — never in
-git or chat), set the four GitHub secrets the workflow already supports
+**Signing — done (26 Dec 2026).** A private upload key was generated for this
+app and stored in this repository's GitHub Actions secrets
 (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-`ANDROID_KEY_PASSWORD` — see `app/android/ci-signing/README.md`), and let one
-Actions run rebuild the AAB. That rebuild then carries **your** upload-key
-signature. Enrol in **Play App Signing** (Play Console → Setup) so Google
-holds the final distribution key; the upload key only has to pass the door.
+`ANDROID_KEY_PASSWORD`; alias `shiaverse-upload`). Its certificate SHA-256
+fingerprint is
+`9B:99:88:6C:F2:70:2F:62:05:11:FC:F0:B1:2C:DD:01:90:AC:98:C1:C8:1F:61:6F:22:BB:1D:C6:35:29:50:3C`.
+Every release build (APKPure APKs and the Play AAB alike) is signed with it
+whenever those secrets are present; the checked-in public CI key is only the
+fallback for builds without secrets. The keystore itself is **not** in git —
+the owner holds the only backup copy outside the repository. Losing it means
+asking Google support to reset the upload key (possible with Play App Signing
+enrolled, but slow), so keep that backup safe. To rotate the key later:
+generate a new one, replace the four secrets, and rebuild. Enrol in
+**Play App Signing** (Play Console → Setup) so Google holds the final
+distribution key; the upload key only has to pass the door.
 
 | Field | Value |
 |---|---|
@@ -56,7 +59,7 @@ search keep working with the same database file.
 1. **Create app** — name `ShiaVerse`, default language English, Category
    *Books & Reference*, free. Answer: app contains no ads, offers no
    purchases/subscriptions.
-2. **Upload key first** (see the signing warning above), then in
+2. **Upload key** (already set up in GitHub secrets — see signing above), then in
    *Release → Production → Create release* upload
    `ShiaVerse-1.36.0-playstore.aab`. Leave Play App Signing on.
 3. **Store listing** — paste the texts below; upload the icon, feature
