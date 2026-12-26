@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import '../store_edition.dart';
+
 /// Only versioned APKs from the app's own GitHub releases are eligible.
 class AppUpdateRelease {
   const AppUpdateRelease({
@@ -126,6 +128,9 @@ class AppUpdates {
   static bool get supported => Platform.isAndroid;
 
   Future<AppUpdateRelease?> check() async {
+    // The Play edition has no self-updater at all: Google Play delivers its
+    // updates, and a second update channel would breach Play policy.
+    if (kPlayStoreEdition) return null;
     final installed = await _channel.invokeMethod<String>('version');
     if (installed == null) return null;
     final abis = await _channel.invokeListMethod<String>('abis') ?? const <String>[];
@@ -141,8 +146,15 @@ class AppUpdates {
     return selectAppUpdate(jsonDecode(response.body), installed, abis: abis);
   }
 
-  Future<String> status() async => await _channel.invokeMethod<String>('status') ?? 'none';
-  Future<String> install() async => await _channel.invokeMethod<String>('install') ?? 'failed';
+  Future<String> status() async {
+    if (kPlayStoreEdition) return 'none';
+    return await _channel.invokeMethod<String>('status') ?? 'none';
+  }
+
+  Future<String> install() async {
+    if (kPlayStoreEdition) return 'unsupported';
+    return await _channel.invokeMethod<String>('install') ?? 'failed';
+  }
 
   /// The installed version exactly as Android reports it, e.g. `1.34.0 (10058)`.
   /// The About card reads this instead of a constant written into the code, so
@@ -156,10 +168,13 @@ class AppUpdates {
     }
   }
 
-  Future<void> start(AppUpdateRelease release) => _channel.invokeMethod<void>('start', {
-    'version': release.version,
-    'url': release.url,
-    'sha256': release.sha256,
-    'size': release.size,
-  });
+  Future<void> start(AppUpdateRelease release) async {
+    if (kPlayStoreEdition) return;
+    await _channel.invokeMethod<void>('start', {
+      'version': release.version,
+      'url': release.url,
+      'sha256': release.sha256,
+      'size': release.size,
+    });
+  }
 }

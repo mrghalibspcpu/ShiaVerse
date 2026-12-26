@@ -17,6 +17,7 @@ import '../widgets/reader_display.dart';
 import '../widgets/chapter_wallpaper.dart';
 import '../widgets/mushaf_text.dart';
 import '../widgets/resume_card.dart';
+import '../store_edition.dart';
 import 'recitation_screen.dart';
 
 /// Separate from reader palette/font keys, so the normal Quran cards and all
@@ -49,16 +50,20 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
             tabs: [Tab(text: 'سورتیں'), Tab(text: 'پارے')],
           ),
           actions: [
-            TextButton.icon(
-              key: const ValueKey<String>('quran-listen'),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                settings: const RouteSettings(name: 'sada-e-quran'),
-                builder: (_) => const RecitationScreen(),
-              )),
-              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
-              icon: const Icon(Icons.headphones_rounded, size: 17),
-              label: const Text('تلاوت سنیں', style: TextStyle(fontSize: 12)),
-            ),
+            // Sada-e-Quran (audio recitation) exists only in the
+            // direct-download edition. In the Play edition the whole
+            // section — button, page and streaming audio — is absent.
+            if (!kPlayStoreEdition)
+              TextButton.icon(
+                key: const ValueKey<String>('quran-listen'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'sada-e-quran'),
+                  builder: (_) => const RecitationScreen(),
+                )),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                icon: const Icon(Icons.headphones_rounded, size: 17),
+                label: const Text('تلاوت سنیں', style: TextStyle(fontSize: 12)),
+              ),
             TextButton.icon(
               key: const ValueKey<String>('quran-go-to-ayah-surah'),
               onPressed: () => showQuranJump(context, widget.library),

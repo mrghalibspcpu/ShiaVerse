@@ -1,11 +1,15 @@
 name: shiaverse
 publish_to: "none"
-description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 11 hadith books, fatawa, and the Twelver Shia Encyclopedia.
+description: Offline Shia library — Quran, Mafatih al-Jinan, six Sahifas, Nahj al-Balagha, 12 hadith books, and the Twelver Shia Encyclopedia.
 # The number after + is Android versionCode. It must stay above the previous
-# 1.35.1 release (10060) so this APK installs as an update without uninstalling.
-# Bump BOTH parts on every published build: an update that keeps the old
-# versionName is why "About" appeared to show the previous version.
-version: 1.35.3+10062
+# release (1.35.3 = 10062) so this build installs as an update without
+# uninstalling. Bump BOTH parts on every published build: an update that
+# keeps the old versionName is why "About" appeared to show the previous
+# version. 1.36.0 is the first release built as two editions from one
+# codebase (see lib/store_edition.dart): the apkpure flavor keeps every
+# 1.35.3 feature, the playstore flavor is the Google Play build without
+# recitation, fatawa downloads, the self-updater, or restricted permissions.
+version: 1.36.0+10063
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

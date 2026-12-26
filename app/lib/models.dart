@@ -1,3 +1,5 @@
+import 'store_edition.dart';
+
 enum CorpusSource { hadith, quran, dua, balagha, sahifa, fatwa, encyclopedia }
 
 extension CorpusSourceX on CorpusSource {
@@ -37,9 +39,11 @@ const String kFatawaCollectionHint = 'اپنا مرجعِ تقلید منتخب 
 /// Khamenei's database remains in [BookDefinition.all] so existing installs,
 /// bookmarks, search results, and saved links continue to resolve; it is no
 /// longer offered as a selectable book in this collection.
-List<BookDefinition> get fatawaBooks => BookDefinition.all
-    .where((book) => book.source == CorpusSource.fatwa && book.key != 'khamenei')
-    .toList();
+List<BookDefinition> get fatawaBooks => kPlayStoreEdition
+    ? const <BookDefinition>[]
+    : BookDefinition.all
+        .where((book) => book.source == CorpusSource.fatwa && book.key != 'khamenei')
+        .toList();
 
 /// Mafatih al-Jinan and the six Sahifas are offered as ONE library entry:
 /// tapping opens a frosted glass picker with all seven dua books.
@@ -225,6 +229,23 @@ class BookDefinition {
       source: CorpusSource.sahifa,
       recordLabel: 'دعا',
     ),
+    // 1.36.0: Iqab al-A'mal was always inside swab.db as its second chapter
+    // (Chaps cid=3, beside Thawab at cid=2) — the reader showed both chapters
+    // under the reply «ثواب الاعمال» card. It is now its own book card so the
+    // hadith shelf counts twelve books. The published database file is NOT
+    // split or touched: both books read the same swab.db and the repository
+    // filters chapters/sections/search rows by cid (2 = Thawab, 3 = Iqab),
+    // so downloads, bookmarks and old installs keep working unchanged.
+    // Appended at the end so earlier `bookAccent` indices remain untouched.
+    BookDefinition(
+      key: 'iqab',
+      fileName: 'swab.db',
+      titleUrdu: 'عقاب الاعمال',
+      titleLatin: 'Iqab al-A’mal',
+      description: 'شیخ صدوق — گناہوں کی سزا اور عقابِ اعمال پر احادیث',
+      source: CorpusSource.hadith,
+      recordLabel: 'حدیث نمبر',
+    ),
   ];
 
   static List<BookDefinition> get hadithBooks =>
@@ -238,12 +259,22 @@ class BookDefinition {
   /// be counted in "how many books are still missing": doing that left a
   /// permanent «۱ کتاب ابھی باقی ہے» strip on a phone that had downloaded
   /// everything, which is exactly the report that produced this list.
-  static List<BookDefinition> get installable =>
-      all.where((book) => book.key != 'khamenei').toList();
+  static List<BookDefinition> get installable => all
+      .where(
+        (book) =>
+            book.key != 'khamenei' &&
+            // The Play edition never fetches fatawa books (see
+            // store_edition.dart), so they must not count as pending
+            // downloads there either.
+            !(kPlayStoreEdition && book.source == CorpusSource.fatwa),
+      )
+      .toList();
 
   /// True when the book is part of the published catalogue and can be
   /// downloaded or bundled.
-  static bool isInstallable(BookDefinition book) => book.key != 'khamenei';
+  static bool isInstallable(BookDefinition book) =>
+      book.key != 'khamenei' &&
+      !(kPlayStoreEdition && book.source == CorpusSource.fatwa);
 
   /// Books added after the original corpus, shown under **Xplore → نئی کتابیں**
   /// instead of the home rail. The encyclopaedia is the first of them; adding

@@ -9,6 +9,7 @@ import '../device_profile.dart';
 import '../data_packages.dart';
 import '../library_repository.dart';
 import '../models.dart';
+import '../store_edition.dart';
 import '../services/app_updates.dart';
 import '../widgets/reader_kit.dart';
 import 'data_screen.dart';
@@ -439,16 +440,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 const SizedBox(height: 26),
                 const _SectionTitle('About ShiaVerse — شیعہ ورس کے بارے میں'),
-                const JustifiedText(
+                JustifiedText(
                   'ShiaVerse محض ایک ایپ نہیں، ایک مکمل ڈیجیٹل دینی لائبریری اور روحانی رفیق ہے: '
                   'قرآنِ کریم اردو ترجمہ و تفسیری حواشی کے ساتھ، مفاتیح الجنان کی دعائیں و اعمال، '
-                  'صحیفہ سجادیہ، نہج البلاغہ کے خطبات، خطوط اور حکمت بھرے اقوال، ۱۱ کتبِ احادیث، '
-                  'فقہی مسائل و فتاویٰ، شیعہ (جعفری) اوقاتِ نماز چھ متحرک آسمانی وال پیپرز کے ساتھ، '
+                  'صحیفہ سجادیہ، نہج البلاغہ کے خطبات، خطوط اور حکمت بھرے اقوال، ۱۲ کتبِ احادیث، '
+                  '${kPlayStoreEdition ? '' : 'فقہی مسائل و فتاویٰ، '}شیعہ (جعفری) اوقاتِ نماز چھ متحرک آسمانی وال پیپرز کے ساتھ، '
                   'لائیو قبلہ نما، اور تسبیحِ زہرا (س) سمیت مکمل ڈیجیٹل تسبیح۔ '
                   'کتابیں ایک بار انٹرنیٹ سے ڈاؤن لوڈ کرنی پڑتی ہیں (وہ APK میں شامل نہیں)؛ اس کے بعد وہ آپ کے فون میں محفوظ رہتی ہیں اور تلاش بھی مقامی طور پر چلتی ہے۔ '
                   'قبلہ کا نقشہ، مقام کا نام، شہر کی تلاش اور آئی پی سے مقام کا اندازہ انٹرنیٹ استعمال کرتے ہیں۔ خوب صورت تھیمز، واضح اردو و عربی خط، بک مارکس، نوٹس اور '
                   '「جہاں چھوڑا تھا وہیں سے آغاز」 جیسی سہولتیں اسے ہر مؤمن کے لیے روزمرہ کا ساتھی بناتی ہیں۔',
-                  style: TextStyle(fontSize: 14, height: 1.8),
+                  style: const TextStyle(fontSize: 14, height: 1.8),
                 ),
                 const SizedBox(height: 26),
                 const _SectionTitle('رازداری اور ماخذ'),
@@ -508,20 +509,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        JustifiedText(
-                          'یہ ورژن اینڈرائیڈ کے پیکیج مینیجر سے پڑھا جاتا ہے، اس لیے اپ ڈیٹ کے بعد ہمیشہ نیا ہی دکھے گا۔ '
-                          'اپ ڈیٹ صرف اسی ایپ کی ریلیز سے آتی ہے اور اس میں صرف آپ کے فون کے پروسیسر والی فائل ڈاؤن لوڈ ہوتی ہے — یہ یونیورسل فائل سے تقریباً ایک تہائی چھوٹی ہے (کم و بیش ۷۹ ایم بی بمقابلہ ۱۱۶ ایم بی)۔',
-                          style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 10),
-                        FilledButton.icon(
-                          key: const ValueKey<String>('settings-check-update'),
-                          onPressed: _checkingUpdate || !AppUpdates.supported ? null : () => unawaited(_checkForUpdate()),
-                          icon: _checkingUpdate
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.refresh_rounded, size: 18),
-                          label: const JustifiedText('اپ ڈیٹ چیک کریں', style: TextStyle(fontSize: 14)),
-                        ),
+                        if (!kPlayStoreEdition) ...[
+                          JustifiedText(
+                            'یہ ورژن اینڈرائیڈ کے پیکیج مینیجر سے پڑھا جاتا ہے، اس لیے اپ ڈیٹ کے بعد ہمیشہ نیا ہی دکھے گا۔ '
+                            'اپ ڈیٹ صرف اسی ایپ کی ریلیز سے آتی ہے اور اس میں صرف آپ کے فون کے پروسیسر والی فائل ڈاؤن لوڈ ہوتی ہے — یہ یونیورسل فائل سے تقریباً ایک تہائی چھوٹی ہے (کم و بیش ۷۹ ایم بی بمقابلہ ۱۱۶ ایم بی)۔',
+                            style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton.icon(
+                            key: const ValueKey<String>('settings-check-update'),
+                            onPressed: _checkingUpdate || !AppUpdates.supported ? null : () => unawaited(_checkForUpdate()),
+                            icon: _checkingUpdate
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.refresh_rounded, size: 18),
+                            label: const JustifiedText('اپ ڈیٹ چیک کریں', style: TextStyle(fontSize: 14)),
+                          ),
+                        ] else
+                          JustifiedText(
+                            'یہ ایڈیشن Google Play سے نصب ہے؛ اپ ڈیٹس Play Store خودکار طور پر فراہم کرتا ہے۔ '
+                            'یہ ورژن اینڈرائیڈ کے پیکیج مینیجر سے پڑھا جاتا ہے، اس لیے اپ ڈیٹ کے بعد ہمیشہ نیا ہی دکھے گا۔',
+                            style: TextStyle(fontSize: 12, height: 1.6, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ),
                       ],
                     ),
                   ),

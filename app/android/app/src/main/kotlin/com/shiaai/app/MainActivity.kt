@@ -12,11 +12,10 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 1.35: no screenshot lock. Readers do photograph a page to send to
-        // someone, and on some phones the lock also blacked out the recitation
-        // page in split screen. What stays is what cannot be taken away from a
-        // reader: the WebView below is not debuggable, the build is obfuscated,
-        // and the library is copied by its own share button, deliberately.
-        // A WebView (the recitation page) must never be inspectable over USB.
+        // someone. What stays is what cannot be taken away from a reader:
+        // any WebView is not debuggable, the build is obfuscated, and the
+        // library is copied by its own share button, deliberately.
+        // A WebView must never be inspectable over USB.
         try {
             android.webkit.WebView.setWebContentsDebuggingEnabled(false)
         } catch (_: Throwable) {

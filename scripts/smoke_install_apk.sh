@@ -3,7 +3,7 @@
 # Called by the Android-emulator-runner action after flutter build apk --release.
 set -euo pipefail
 
-apk="app/build/app/outputs/flutter-apk/app-release.apk"
+apk=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
 package="com.shiaai.app"
 activity="$package/.MainActivity"
 
@@ -82,7 +82,7 @@ fi
 
 # The release also ships one APK per CPU for slow connections. Install the
 # x86_64 split over the universal build to prove those files are valid too.
-split=app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+split=$(find app/build/app/outputs/flutter-apk -name '*x86_64*release.apk' | head -1)
 if [[ -f "$split" ]]; then
   printf '\nInstalling the x86_64 split APK (same version, same signer)...\n'
   adb install -r --no-streaming "$split"

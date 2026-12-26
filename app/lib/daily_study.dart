@@ -47,6 +47,7 @@ enum StudyTrack {
   maniakbar('معانی الاخبار', 'کتابِ احادیث'),
   manlahyahzur('من لا یحضره الفقیہ', 'کتابِ احادیث'),
   swab('ثواب الاعمال', 'کتابِ احادیث'),
+  iqab('عقاب الاعمال', 'کتابِ احادیث'),
   towheed('کتاب التوحید', 'کتابِ احادیث'),
   uyun('عیون اخبار الرضا (ع)', 'کتابِ احادیث'),
 
@@ -82,6 +83,7 @@ enum StudyTrack {
         StudyTrack.maniakbar => 'maniakbar',
         StudyTrack.manlahyahzur => 'manlahyahzur',
         StudyTrack.swab => 'swab',
+        StudyTrack.iqab => 'iqab',
         StudyTrack.towheed => 'towheed',
         StudyTrack.uyun => 'uyun',
         StudyTrack.sistani => 'sistani',
@@ -99,6 +101,11 @@ enum StudyTrack {
 
   bool get isQuran => this == StudyTrack.quran;
   bool get isMafatih => this == StudyTrack.mafatih;
+
+  /// Fatawa tracks exist only in the direct-download edition; the Play
+  /// edition's picker hides them (see store_edition.dart).
+  bool get isFatawaTrack =>
+      this == StudyTrack.sistani || this == StudyTrack.najafi;
 
   /// The shelf this track is read from. The picker groups and filters by it, so
   /// twenty-one books stay findable on a phone.

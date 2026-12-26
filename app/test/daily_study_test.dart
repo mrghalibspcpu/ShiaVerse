@@ -175,6 +175,10 @@ void main() {
       expect(StudyTrack.sahifaRazaviyya.bookKey, 'sahifa_razaviyya');
       expect(StudyTrack.sahifaMahdiyya.bookKey, 'sahifa_mahdiyya');
       expect(StudyTrack.alkafi.bookKey, 'alkafi');
+      expect(StudyTrack.iqab.bookKey, 'iqab');
+      expect(StudyTrack.iqab.category, StudyCategory.hadith);
+      expect(StudyTrack.iqab.isFatawaTrack, isFalse);
+      expect(StudyTrack.sistani.isFatawaTrack, isTrue);
       expect(StudyTrack.uyun.bookKey, 'uyun');
       expect(StudyTrack.encyclopedia.bookKey, 'athna_ashari_encyclopedia');
       expect(StudyTrack.values.map((track) => track.name), isNot(contains('khamenei')));

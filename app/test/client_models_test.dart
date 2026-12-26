@@ -44,11 +44,19 @@ void main() {
   });
 
   group('corpus catalogue', () {
-    test('lists the 11 hadith books plus the curated collections', () {
+    test('lists the 12 hadith books plus the curated collections', () {
       // 13 extra collections: Quran, Mafatih, 6 Sahifas, Nahj al-Balagha, the
       // curated encyclopaedia and the three marjas (Khamenei kept for old refs).
-      expect(BookDefinition.all, hasLength(24));
-      expect(BookDefinition.hadithBooks, hasLength(11));
+      expect(BookDefinition.all, hasLength(25));
+      expect(BookDefinition.hadithBooks, hasLength(12));
+      // Thawab and Iqab are separate books over the one published swab.db.
+      final swab = BookDefinition.byKey('swab')!;
+      final iqab = BookDefinition.byKey('iqab')!;
+      expect(swab.fileName, 'swab.db');
+      expect(iqab.fileName, 'swab.db');
+      expect(iqab.titleUrdu, 'عقاب الاعمال');
+      expect(BookDefinition.hadithBooks.map((book) => book.key),
+          containsAll(<String>['swab', 'iqab']));
       expect(
         BookDefinition.newBooks.map((book) => book.key),
         <String>['athna_ashari_encyclopedia'],
@@ -88,7 +96,9 @@ void main() {
 
     test('file names stay unique so downloads cannot overwrite each other', () {
       final names = BookDefinition.all.map((book) => book.fileName).toSet();
-      expect(names, hasLength(BookDefinition.all.length));
+      // Every book has its own file except Iqab al-A'mal, which shares
+      // swab.db with Thawab al-A'mal (its own cid=3 chapter in that file).
+      expect(names, hasLength(BookDefinition.all.length - 1));
       final keys = BookDefinition.all.map((book) => book.key).toSet();
       expect(keys, hasLength(BookDefinition.all.length));
     });

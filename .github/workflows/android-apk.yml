@@ -277,7 +277,8 @@ jobs:
           SHIA_DATA_BASE_URL: ${{ vars.SHIA_DATA_BASE_URL }}
         run: |
           set +e
-          flutter build apk --release --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL" 2>&1 | tee /tmp/flutter-build.log
+          flutter build apk --release --flavor apkpure --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL" 2>&1 | tee /tmp/flutter-build.log
+          ls -lh build/app/outputs/flutter-apk/ || true
           status=${PIPESTATUS[0]}
           set -e
           if [[ $status -ne 0 ]]; then
@@ -311,14 +312,41 @@ jobs:
           set -euo pipefail
           # Keep the universal build: it is what the emulator smoke test,
           # the uploaded artifact and the published fallback download use.
-          cp build/app/outputs/flutter-apk/app-release.apk build/app-universal-release.apk
-          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL"
-          cp build/app-universal-release.apk build/app/outputs/flutter-apk/app-release.apk
+          universal=$(find build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          test -n "$universal"
+          cp "$universal" build/app-universal-release.apk
+          flutter build apk --release --flavor apkpure --split-per-abi --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL"
+          cp build/app-universal-release.apk build/app/outputs/flutter-apk/app-apkpure-release.apk
+          ls -lh build/app/outputs/flutter-apk/
 
       # The Play Store needs an Android App Bundle, not an APK. It is built
       # from the same sources, the same signing key and the same obfuscation as
       # the APKs above, so Play can split it per device and the installed app
       # still updates over the APK builds with its data intact.
+      # Since 1.36.0 the bundle is the separate `playstore` edition (see
+      # lib/store_edition.dart): no Sada-e-Quran recitation, no fatawa
+      # downloads, no self-updater and no restricted permissions. The
+      # --dart-define=PLAY_STORE=true flag folds those code paths away and
+      # the playstore flavor swaps in the updater stub + manifest overlay
+      # that removes the restricted permissions.
+      - name: Filter fatawa packages out of the Play bundle manifest
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('assets/database-manifest.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          kept = [d for d in data.get('databases', []) if d.get('source') != 'fatwa']
+          data['databases'] = kept
+          data['database_count'] = len(kept)
+          if isinstance(data.get('totals'), dict):
+              data['totals'].pop('fatwa_answers', None)
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print(f"Play manifest: {len(kept)} databases kept (fatawa removed)")
+          PY
+
       - name: Build Play Store bundle (AAB)
         working-directory: app
         shell: bash
@@ -326,7 +354,7 @@ jobs:
           SHIA_DATA_BASE_URL: ${{ vars.SHIA_DATA_BASE_URL }}
         run: |
           set +e
-          flutter build appbundle --release --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL" 2>&1 | tee /tmp/flutter-aab.log
+          flutter build appbundle --release --flavor playstore --obfuscate --split-debug-info=build/debug-symbols --android-skip-build-dependency-validation --dart-define=PLAY_STORE=true --dart-define=SHIA_DATA_BASE_URL="$SHIA_DATA_BASE_URL" 2>&1 | tee /tmp/flutter-aab.log
           status=${PIPESTATUS[0]}
           set -e
           if [[ $status -ne 0 ]]; then
@@ -339,7 +367,37 @@ jobs:
           PY
             exit "$status"
           fi
-          ls -l build/app/outputs/bundle/release/
+          find build/app/outputs/bundle -type f -name '*.aab' -exec ls -lh {} \;
+
+      - name: Restore the full database manifest
+        if: always()
+        run: git checkout -- app/assets/database-manifest.json
+
+      # Proof, not hope: dump the bundle's merged manifest and refuse to
+      # publish if any restricted Play permission survived the flavor
+      # overlay (plugin manifests re-adding one would fail here, not in
+      # the Play Console review queue).
+      - name: Verify Play bundle permissions and target SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab=$(find app/build/app/outputs/bundle -name '*.aab' | head -1)
+          test -n "$aab"
+          curl -fL --retry 3 -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$aab" > /tmp/play-manifest.xml
+          grep -E 'uses-permission|targetSdkVersion|package=' /tmp/play-manifest.xml || true
+          for perm in REQUEST_INSTALL_PACKAGES SCHEDULE_EXACT_ALARM USE_EXACT_ALARM USE_FULL_SCREEN_INTENT ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION; do
+            if grep -q "$perm" /tmp/play-manifest.xml; then
+              echo "::error title=Restricted permission in Play AAB::$perm survived into the Play bundle"
+              exit 1
+            fi
+          done
+          echo "Play bundle manifest is clean of restricted permissions."
+          aapt=$(find "${ANDROID_HOME:-}" -type f -name aapt 2>/dev/null | sort -V | tail -1 || true)
+          universal=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          if [ -n "$aapt" ] && [ -n "$universal" ]; then
+            "$aapt" dump badging "$universal" | grep -E 'package:|sdkVersion|targetSdkVersion|uses-permission' || true
+          fi
 
       # A phone that installed an older arm64 split has versionCode 2xxx.
       # A later universal (code 37) or v7a split (code 1xxx) is a downgrade,
@@ -400,7 +458,8 @@ jobs:
       - name: Report APK size and digest
         run: |
           set -euo pipefail
-          apk=app/build/app/outputs/flutter-apk/app-release.apk
+          apk=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          test -n "$apk"
           ls -lh "$apk"
           sha256sum "$apk"
           {
@@ -436,7 +495,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.signing.outputs.artifact_name }}
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/app-apkpure-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -460,7 +519,8 @@ jobs:
           version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
           tag="app-v${version%%+*}"
           asset="ShiaVerse-${version%%+*}.apk"
-          apk=app/build/app/outputs/flutter-apk/app-release.apk
+          apk=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          test -n "$apk"
           size=$(stat -c%s "$apk")
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           mkdir -p build/apk-release
@@ -507,7 +567,8 @@ jobs:
             echo "download attempt $attempt failed; retrying"
             sleep 10
           done
-          built=$(sha256sum app/build/app/outputs/flutter-apk/app-release.apk | cut -d' ' -f1)
+          built_apk=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          built=$(sha256sum "$built_apk" | cut -d' ' -f1)
           hosted=$(sha256sum "build/verify/$asset" | cut -d' ' -f1)
           echo "built  : $built"
           echo "hosted : $hosted"
@@ -518,8 +579,8 @@ jobs:
           signer=""
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
           if [ -n "$apksigner" ]; then
-            signer=$("$apksigner" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | grep -i 'certificate DN' | head -1 || true)
-            "$apksigner" verify app/build/app/outputs/flutter-apk/app-release.apk
+            signer=$("$apksigner" verify --print-certs "$built_apk" | grep -i 'certificate DN' | head -1 || true)
+            "$apksigner" verify "$built_apk"
           fi
           {
             echo "### Hosted APK verified"
@@ -546,7 +607,7 @@ jobs:
           mkdir -p build/apk-abi
           rows=""
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            src="$out/app-$abi-release.apk"
+            src=$(find "$out" -name "*$abi*release.apk" | head -1)
             if [ ! -f "$src" ]; then
               echo "::error title=Missing split APK::$src was not built"
               exit 1
@@ -584,22 +645,22 @@ jobs:
           version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
           tag="app-v${version%%+*}"
           base="ShiaVerse-${version%%+*}"
-          src=app/build/app/outputs/bundle/release/app-release.aab
-          if [ ! -f "$src" ]; then
-            echo "::error title=Missing AAB::$src was not built"
+          src=$(find app/build/app/outputs/bundle -name '*.aab' | head -1)
+          if [ -z "$src" ] || [ ! -f "$src" ]; then
+            echo "::error title=Missing AAB::no .aab was built"
             exit 1
           fi
           mkdir -p build/aab
-          cp "$src" "build/aab/$base.aab"
+          cp "$src" "build/aab/$base-playstore.aab"
           size=$(stat -c%s "$src")
           sha=$(sha256sum "$src" | cut -d' ' -f1)
-          echo "$base.aab $size bytes $sha"
-          gh release upload "$tag" "build/aab/$base.aab" --clobber
+          echo "$base-playstore.aab $size bytes $sha"
+          gh release upload "$tag" "build/aab/$base-playstore.aab" --clobber
           {
-            echo "- AAB: \`$base.aab\` ($size bytes), sha-256 \`$sha\`"
+            echo "- Play Store AAB (playstore edition — no recitation, no fatawa, no self-updater): \`$base-playstore.aab\` ($size bytes), sha-256 \`$sha\`"
           } >> build/apk-release/notes.md
           gh release edit "$tag" --notes-file build/apk-release/notes.md
-          echo "::notice title=Play Store bundle::$base.aab size=$size sha256=$sha"
+          echo "::notice title=Play Store bundle::$base-playstore.aab size=$size sha256=$sha"
 
       # The same APK inside a zip, published next to it: some phones and
       # messengers refuse to download or forward a bare .apk file.
@@ -613,7 +674,8 @@ jobs:
           tag="app-v${version%%+*}"
           base="ShiaVerse-${version%%+*}"
           mkdir -p build/apk-zip
-          cp app/build/app/outputs/flutter-apk/app-release.apk "build/apk-zip/$base.apk"
+          universal=$(find app/build/app/outputs/flutter-apk -name 'app-apkpure-release.apk' | head -1)
+          cp "$universal" "build/apk-zip/$base.apk"
           {
             echo "ShiaVerse ${version%%+*}"
             echo
@@ -623,7 +685,7 @@ jobs:
           } > build/apk-zip/README.txt
           (cd build/apk-zip && zip -9 -q "$base.zip" "$base.apk" README.txt)
           unzip -t "build/apk-zip/$base.zip"
-          builtsha=$(sha256sum app/build/app/outputs/flutter-apk/app-release.apk | cut -d' ' -f1)
+          builtsha=$(sha256sum "$universal" | cut -d' ' -f1)
           unzippedsha=$(unzip -p "build/apk-zip/$base.zip" "$base.apk" | sha256sum | cut -d' ' -f1)
           if [[ "$builtsha" != "$unzippedsha" ]]; then
             echo "::error title=Zipped APK differs from Android-tested build::the ZIP would install a different APK"

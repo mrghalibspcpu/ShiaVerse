@@ -225,7 +225,7 @@ void main() {
       expect(find.text('G-11، اسلام آباد'), findsOneWidget);
       expect(find.text('قرآنِ کریم'), findsOneWidget);
       expect(find.text('ترجمہ و تفسیر کے ساتھ'), findsOneWidget);
-      expect(find.text('۱۱ کتبِ احادیث'), findsOneWidget);
+      expect(find.text('۱۲ کتبِ احادیث'), findsOneWidget);
       expect(find.text('مکمل'), findsNothing);
       expect(find.text('مفاتیح الجنان\nو صحائف اہل بیت (ع)'), findsOneWidget);
       expect(find.text('نہج البلاغہ'), findsOneWidget);

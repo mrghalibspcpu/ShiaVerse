@@ -62,6 +62,22 @@ void main() {
       expect(DataCatalog.parse('not json').isEmpty, isTrue);
     });
 
+    test('the Play edition parse drops fatawa packages and keeps washed books', () {
+      const raw = '{"databases":['
+          '{"name":"sistani_urdu_fatawa.sqlite","key":"sistani","source":"fatwa",'
+          '"title_urdu":"فتاویٰ","size_bytes":10,'
+          '"sha256":"c09009ac4f3d0000000000000000000000000000000000000000000000000000"},'
+          '{"name":"quran.db","key":"quran","source":"quran","title_urdu":"قرآن",'
+          '"size_bytes":10,'
+          '"sha256":"c09009ac4f3d0000000000000000000000000000000000000000000000000000"}'
+          ']}';
+      final play = DataCatalog.parse(raw, playStoreEdition: true);
+      expect(play.byKey('sistani'), isNull);
+      expect(play.byKey('quran'), isNotNull);
+      final direct = DataCatalog.parse(raw);
+      expect(direct.byKey('sistani'), isNotNull);
+    });
+
     test('marks an entry without a digest as not downloadable', () {
       const package = DataPackage(
         key: 'x',
@@ -129,6 +145,12 @@ void main() {
       }
       for (final book in BookDefinition.all) {
         if (book.key == 'khamenei') continue;
+        // Iqab al-A'mal is a second book over the published swab.db file:
+        // there is no separate iqab package, by design.
+        if (book.key == 'iqab') {
+          expect(catalog.byKey('swab')?.fileName, book.fileName);
+          continue;
+        }
         final pkg = catalog.byKey(book.key);
         expect(pkg, isNotNull, reason: 'Missing manifest entry for ${book.key}');
         expect(pkg!.fileName, book.fileName);

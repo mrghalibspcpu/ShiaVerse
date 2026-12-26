@@ -232,9 +232,12 @@ class _DataScreenState extends State<DataScreen> {
                   const SizedBox(height: 12),
                 ],
                 for (final source in CorpusSource.values) ...[
-                  _GroupHeader(source.label),
-                  const SizedBox(height: 8),
-                  for (final package in catalog.packages.where((item) => item.source == source.wire))
+                  // A shelf with no packages (فتاویٰ in the Play edition)
+                  // shows no header at all.
+                  if (catalog.packages.any((item) => item.source == source.wire)) ...[
+                    _GroupHeader(source.label),
+                    const SizedBox(height: 8),
+                    for (final package in catalog.packages.where((item) => item.source == source.wire))
                     _PackageTile(
                       package: package,
                       installed: _installed.contains(package.key),
@@ -242,6 +245,7 @@ class _DataScreenState extends State<DataScreen> {
                       busy: _working,
                       onDownload: () => _installOne(package),
                     ),
+                  ],
                 ],
                 const SizedBox(height: 12),
                 const JustifiedText(
@@ -379,6 +383,16 @@ class _PackageTile extends StatelessWidget {
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                         maxLines: 1,
                       ),
+                      if (package.key == 'swab' && !installed)
+                        Text(
+                          'ثواب الاعمال اور عقاب الاعمال — دونوں کتب اسی ایک فائل میں ہیں',
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: urduFont.value,
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
                       if (package.key == 'athna_ashari_encyclopedia' && !installed)
                         Text(
                           'نیا ویکی شیعہ ایڈیشن (3,894 مضامین) • ڈاؤن لوڈ: ~18 MB',

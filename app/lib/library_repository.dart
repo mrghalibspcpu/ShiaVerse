@@ -12,6 +12,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
 import 'nahjul_balagha_urdu.dart';
+import 'store_edition.dart';
 import 'text_utils.dart';
 
 export 'text_utils.dart'
@@ -26,7 +27,10 @@ export 'text_utils.dart'
 /// readers who already hold an index rebuild it. 13: adds the four new Sahifa
 /// books, replaces Uyun Akhbar al-Rida with the revised edition, and replaces
 /// the 574-article Wikipedia encyclopedia with the 3,894-article WikiShia one.
-const int _searchIndexVersion = 15;
+/// 16 (1.36.0): swab.db is presented as two books — Thawab al-A'mal (cid=2)
+/// and the newly separate Iqab al-A'mal (cid=3) — so its rows are re-indexed
+/// per book instead of once under «swab».
+const int _searchIndexVersion = 16;
 
 /// Retired databases removed in 1.30–1.33; deleted cleanly on upgrade along
 /// with any SQLite sidecars, partial downloads, and stale verification stamps.
@@ -387,6 +391,11 @@ class LibraryRepository {
     required SharedPreferences prefs,
     ({int sizeBytes, String sha256})? spec,
   }) async {
+    // The Play edition has no fatawa books: even a stray file left on disk
+    // by another edition must never be recognised as installed there.
+    if (kPlayStoreEdition && book.source == CorpusSource.fatwa) {
+      return (installed: false, needsIndexes: false);
+    }
     final output = File(p.join(_databaseDirectory, book.fileName));
     final expectedUpdateHash = _bundledDatabaseUpdates[book.fileName];
     final hashKey = 'db_verified_${book.fileName}';
@@ -561,6 +570,7 @@ class LibraryRepository {
     final manifestSpecs = await _loadManifestSpecs();
     for (final book in BookDefinition.all) {
       if (_installed.contains(book.key)) continue;
+      if (kPlayStoreEdition && book.source == CorpusSource.fatwa) continue;
       final file = File(p.join(_databaseDirectory, book.fileName));
       if (await file.exists() && await file.length() > 0) {
         final spec = manifestSpecs[book.fileName];
@@ -753,6 +763,18 @@ class LibraryRepository {
       final rows = await source.rawQuery('SELECT COUNT(*) AS count FROM (${_extraQuery(book)})');
       return (rows.first['count'] as int?) ?? 0;
     }
+    // swab.db holds two books (Thawab cid=2, Iqab cid=3): count only the
+    // paragraphs of this book's chapter, exactly as _readIndexRows walks.
+    final swabChapter = _swabChapterFor(book);
+    if (swabChapter != null) {
+      final rows = await source.rawQuery(
+        'SELECT COUNT(*) AS count FROM Parags p '
+        'JOIN Sections s ON s.Secid = p.Secid '
+        "WHERE s.Chapid = ? AND (LENGTH(COALESCE(p.txt, '')) > 0 OR LENGTH(COALESCE(p.mean, '')) > 0)",
+        [swabChapter],
+      );
+      return (rows.first['count'] as int?) ?? 0;
+    }
     final statement = book.source == CorpusSource.hadith
         ? 'SELECT COUNT(*) AS count FROM Parags '
               'WHERE LENGTH(COALESCE(txt, \'\')) > 0 OR LENGTH(COALESCE(mean, \'\')) > 0'
@@ -778,6 +800,15 @@ class LibraryRepository {
     // Same text the reader is shown: no-op on the proofread file, a repair on a
     // phone that still holds the old one.
     return repairNahjulBalaghaUrdu(recordId, urdu);
+  }
+
+  /// The chapter inside swab.db a book reads: Thawab al-A'mal is cid=2 and
+  /// Iqab al-A'mal is cid=3. Null for every other book (including the other
+  /// hadith titles, which keep their whole-file queries untouched).
+  int? _swabChapterFor(BookDefinition book) {
+    if (book.key == 'swab') return 2;
+    if (book.key == 'iqab') return 3;
+    return null;
   }
 
   String _sourceTable(BookDefinition book) => switch (book.source) {
@@ -951,6 +982,21 @@ class LibraryRepository {
       case CorpusSource.hadith:
         if (book.key == 'uyun') {
           return source.rawQuery('${_extraQuery(book)} ORDER BY record_id LIMIT ? OFFSET ?', [_indexPageSize, offset]);
+        }
+        final swabChapter = _swabChapterFor(book);
+        if (swabChapter != null) {
+          return source.rawQuery('''
+            SELECT COALESCE(NULLIF(p.ID, ''), -p.rowid) AS record_id, p.txt AS arabic, p.Secid AS section_id,
+                   p.paganum AS page_no, p.mean AS urdu,
+                   COALESCE(s.title, '') AS section_title,
+                   COALESCE(c.title, '') AS chapter_title
+            FROM Parags AS p
+            JOIN Sections AS s ON s.Secid = p.Secid
+            LEFT JOIN Chaps AS c ON c.cid = s.Chapid
+            WHERE s.Chapid = ? AND (LENGTH(COALESCE(p.txt, '')) > 0 OR LENGTH(COALESCE(p.mean, '')) > 0)
+            ORDER BY p.rowid
+            LIMIT ? OFFSET ?
+          ''', [swabChapter, _indexPageSize, offset]);
         }
         return source.rawQuery('''
           SELECT COALESCE(NULLIF(p.ID, ''), -p.rowid) AS record_id, p.txt AS arabic, p.Secid AS section_id,
@@ -1152,14 +1198,17 @@ class LibraryRepository {
   }
 
   Future<Database> _openBook(BookDefinition book) async {
-    final cached = _bookDatabases[book.key];
+    // Thawab al-A'mal and Iqab al-A'mal are two books over one published
+    // file (swab.db), so the handle is cached by file name: opening both
+    // books must not open the same SQLite file twice.
+    final cached = _bookDatabases[book.fileName];
     if (cached != null && cached.isOpen) return cached;
     final path = p.join(_databaseDirectory, book.fileName);
     if (!await File(path).exists()) {
       throw StateError('${book.titleUrdu} ابھی نصب نہیں ہے۔ ڈیٹا اسکرین سے ڈاؤن لوڈ کریں۔');
     }
     final database = await openDatabase(path, readOnly: true, singleInstance: false);
-    _bookDatabases[book.key] = database;
+    _bookDatabases[book.fileName] = database;
     return database;
   }
 
@@ -1305,6 +1354,15 @@ class LibraryRepository {
         <String, Object?>{'ID': 1, 'cid': 1, 'title': 'جلد ۱ — عیون اخبار الرضا (ع)'},
         <String, Object?>{'ID': 2, 'cid': 2, 'title': 'جلد ۲ — عیون اخبار الرضا (ع)'},
       ];
+    }
+    // One published file, two books: each card lists only its own chapter
+    // of swab.db (Thawab cid=2, Iqab cid=3).
+    final swabChapter = _swabChapterFor(book);
+    if (swabChapter != null) {
+      return db.rawQuery(
+        'SELECT ID, cid, title FROM Chaps WHERE cid = ? ORDER BY cid',
+        [swabChapter],
+      );
     }
     return db.rawQuery('SELECT ID, cid, title FROM Chaps ORDER BY cid');
   }

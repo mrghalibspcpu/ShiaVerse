@@ -17,7 +17,7 @@
 <h1>ShiaVerse — Privacy Policy</h1>
 <p><strong>App:</strong> ShiaVerse (Android package <code>com.shiaai.app</code>) &nbsp;|&nbsp;
 <strong>Publisher:</strong> HashTech — Syed Sakhir Hashmi (project owner as named in the app's Credits; code hosted by GitHub user <a href="https://github.com/mrghalibspcpu">mrghalibspcpu</a>)<br>
-<strong>Effective:</strong> 20 October 2026 &nbsp;|&nbsp; <strong>Applies to:</strong> app version 1.21.1 and later</p>
+<strong>Effective:</strong> 26 December 2026 &nbsp;|&nbsp; <strong>Applies to:</strong> app version 1.36.0 and later (both the direct-download and Google Play editions)</p>
 
 <div class="ur">
 خلاصہ: شیعہ ورس کوئی اکاؤنٹ نہیں مانگتی، اشتہار نہیں دکھاتی اور کوئی تجزیاتی (analytics) سروس استعمال نہیں کرتی۔ آپ کی بُک مارکس، نوٹس، تسبیح اور ترتیبات صرف آپ کے فون میں رہتی ہیں۔
@@ -49,7 +49,7 @@
 <tr><th>Permission</th><th>Why</th></tr>
 <tr><td>INTERNET</td><td>Downloading book databases and the services in section 4.</td></tr>
 <tr><td>ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION (optional)</td><td>To compute prayer times and the Qibla bearing for your position. Computation happens on the device. You can refuse and pick a city manually, but if no GPS fix is available the app falls back to an IP-based lookup (section 4).</td></tr>
-<tr><td>POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, VIBRATE</td><td>Local prayer-time and calendar reminders, re-scheduled after a reboot, with sound/vibration. These are on-device notifications; no push service (such as Firebase) is used.</td></tr>
+<tr><td>POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, VIBRATE</td><td>Local prayer-time and calendar reminders, re-scheduled after a reboot, with sound/vibration. These are on-device notifications; no push service (such as Firebase) is used. The Google Play edition declares only these ordinary permissions; the direct-download edition additionally asks the system for exact-alarm and full-screen-intent access for the same reminders, and for install permission solely for its own optional self-updater from this project's GitHub releases. Neither edition ever surrenders these to any other purpose.</td></tr>
 </table>
 <p>The compass uses the phone's magnetometer; the heading is processed on the device and never sent anywhere. The app does not request access to contacts, camera, microphone, photos, files, SMS or advertising ID.</p>
 
@@ -62,7 +62,7 @@
 <tr><td><strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org) and <strong>BigDataCloud</strong> (api.bigdatacloud.net)</td><td>To turn a location fix into a place name, and when you search for a city.</td><td>Coordinates (for naming) or the text you typed (for city search).</td></tr>
 <tr><td><strong>Open-Meteo geocoding</strong> (geocoding-api.open-meteo.com)</td><td>When you search for a city.</td><td>The text you typed.</td></tr>
 <tr><td><strong>ipapi.co</strong> and <strong>ipwho.is</strong></td><td>Only when a device location fix is unavailable or denied; the app asks one of them for an approximate location from your IP address.</td><td>Your IP address (inherent in the request). The response gives an approximate city-level position.</td></tr>
-<tr><td>Web links you tap (for example the "original source" button of a fatwa)</td><td>Opens in your browser.</td><td>Governed by that website.</td></tr>
+<tr><td>Web links you tap (for example the "original source" buttons in the readers)</td><td>Opens in your browser.</td><td>Governed by that website.</td></tr>
 </table>
 <p>The app contains no advertising network, no analytics or crash-reporting library, and no social-media SDK.</p>
 

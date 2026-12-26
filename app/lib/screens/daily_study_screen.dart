@@ -6,6 +6,7 @@ import '../app_theme.dart';
 import '../daily_study.dart';
 import '../library_repository.dart';
 import '../models.dart';
+import '../store_edition.dart';
 import '../text_utils.dart' show arabicNumerals, parseReaderNumber;
 import 'balagha_screen.dart';
 import 'duas_screen.dart';
@@ -611,9 +612,10 @@ class _PlanBuilderState extends State<_PlanBuilder> {
   /// loses track of what the plan contains.
   List<StudyTrack> get _visibleTracks => <StudyTrack>[
         for (final track in StudyTrack.values)
-          if (_tracks.contains(track) ||
-              ((track.category == _category || _category == StudyCategory.all) &&
-                  track.matchesQuery(_search.text)))
+          if (!(kPlayStoreEdition && track.isFatawaTrack) &&
+              (_tracks.contains(track) ||
+                  ((track.category == _category || _category == StudyCategory.all) &&
+                      track.matchesQuery(_search.text))))
             track,
       ];
 
@@ -711,7 +713,9 @@ class _PlanBuilderState extends State<_PlanBuilder> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: <Widget>[
-                for (final category in StudyCategory.values) ...<Widget>[
+                for (final category in StudyCategory.values
+                    .where((category) =>
+                        !(kPlayStoreEdition && category == StudyCategory.fatawa))) ...<Widget>[
                   ChoiceChip(
                     key: ValueKey<String>('daily-study-category-${category.name}'),
                     label: Text(category.labelUrdu),
@@ -1430,6 +1434,12 @@ class _ManageTracksSheet extends StatefulWidget {
 class _ManageTracksSheetState extends State<_ManageTracksSheet> {
   late final List<StudyTrack> _selected = <StudyTrack>[...widget.initialTracks];
 
+  /// Tracks the picker may offer: no fatawa tracks in the Play edition.
+  List<StudyTrack> get _manageableTracks => <StudyTrack>[
+        for (final track in StudyTrack.values)
+          if (!(kPlayStoreEdition && track.isFatawaTrack)) track,
+      ];
+
   void _toggle(StudyTrack track) {
     setState(() {
       if (_selected.contains(track)) {
@@ -1443,6 +1453,7 @@ class _ManageTracksSheetState extends State<_ManageTracksSheet> {
   void _selectAllInstalled() {
     setState(() {
       for (final track in StudyTrack.values) {
+        if (kPlayStoreEdition && track.isFatawaTrack) continue;
         final book = BookDefinition.byKey(track.bookKey);
         if (book != null && widget.library.isInstalled(book) && !_selected.contains(track)) {
           _selected.add(track);
@@ -1496,10 +1507,10 @@ class _ManageTracksSheetState extends State<_ManageTracksSheet> {
               const SizedBox(height: 10),
               Expanded(
                 child: ListView.separated(
-                  itemCount: StudyTrack.values.length,
+                  itemCount: _manageableTracks.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
-                    final track = StudyTrack.values[index];
+                    final track = _manageableTracks[index];
                     return _TrackRow(
                       track: track,
                       selected: _selected.contains(track),

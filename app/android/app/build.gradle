@@ -35,6 +35,34 @@ android {
         versionName flutter.versionName
     }
 
+    // Two editions, one codebase (see lib/store_edition.dart):
+    //   apkpure  — the direct-download build (APKPure / GitHub releases):
+    //              recitation, fatawa, GitHub auto-updater, exact alarms.
+    //   playstore — the Google Play build (AAB): no recitation, no fatawa,
+    //              no auto-updater, only ordinary permissions. Its
+    //              AndroidManifest overlay removes the restricted ones and
+    //              its AppUpdate stub replaces the real updater code.
+    // Both flavors keep the same applicationId: they are the same app,
+    // delivered by different stores.
+    flavorDimensions "edition"
+    productFlavors {
+        apkpure {
+            dimension "edition"
+        }
+        playstore {
+            dimension "edition"
+        }
+    }
+
+    sourceSets {
+        apkpure {
+            java.srcDirs += ['src/apkpure/kotlin']
+        }
+        playstore {
+            java.srcDirs += ['src/playstore/kotlin']
+        }
+    }
+
     def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     if (keystorePath != null && !keystorePath.isBlank()) {
         // Pick the keystore format from the extension: the repository CI key

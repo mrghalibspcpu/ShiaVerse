@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../store_edition.dart';
 import '../widgets/more_features.dart';
 import '../widgets/reading_hub.dart';
 
@@ -83,7 +84,11 @@ class _ExploreScreenState extends State<ExploreScreen> with RouteAware {
     final crescent = _feature('چاند کی رویت');
     final calendar = _feature('اسلامی تقویم');
     final extra = _feature('Xplore Xtra');
-    final fatawa = _feature('دینی مسائل');
+    // The left wedge carries دینی مسائل in the direct-download edition.
+    // The Play edition has no fatawa section, so the same wedge carries
+    // روزانہ مطالعہ there — a built-in feature that needs no download.
+    final wedgeFeature =
+        _feature('دینی مسائل') ?? _feature('روزانہ مطالعہ');
 
     return Scaffold(
       backgroundColor: const Color(0xFF0B1218),
@@ -135,7 +140,7 @@ class _ExploreScreenState extends State<ExploreScreen> with RouteAware {
               top: safeTop + (safeHeight - wedge.height) / 2,
               width: wedge.width,
               height: wedge.height,
-              child: _WedgePlate(geometry: wedge, feature: fatawa),
+              child: _WedgePlate(geometry: wedge, feature: wedgeFeature),
             ),
             Positioned(
               key: const ValueKey<String>('xplore-bottom-right-plate'),
@@ -566,7 +571,8 @@ class _BrandPlate extends StatelessWidget {
   }
 }
 
-/// The wedge on the left edge: **دینی مسائل** (fatawa), cut into the body's edge.
+/// The wedge on the left edge: **دینی مسائل** (fatawa) in the direct-download
+/// edition, **روزانہ مطالعہ** in the Play edition — cut into the body's edge.
 class _WedgePlate extends StatelessWidget {
   const _WedgePlate({required this.geometry, required this.feature});
 
@@ -575,16 +581,23 @@ class _WedgePlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fatawa = feature;
+    final wedgeFeature = feature;
+    final fallbackTitle = kPlayStoreEdition ? 'روزانہ مطالعہ' : 'دینی مسائل';
+    final displayTitle = wedgeFeature?.title ?? fallbackTitle;
+    final displaySubtitle = switch (displayTitle) {
+      'دینی مسائل' => 'احکام و فتاویٰ',
+      'روزانہ مطالعہ' => 'روز کا مقررہ حصہ',
+      _ => wedgeFeature?.subtitle ?? '',
+    };
     return Semantics(
       button: true,
-      label: fatawa == null
-          ? 'دینی مسائل'
-          : '${fatawa.title} — ${fatawa.subtitle}',
+      label: wedgeFeature == null
+          ? fallbackTitle
+          : '${wedgeFeature.title} — ${wedgeFeature.subtitle}',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: fatawa?.onOpen,
+          onTap: wedgeFeature?.onOpen,
           child: _TrianglePlate(
             geometry: geometry,
             tint: const Color(0xFF7E2731),
@@ -605,9 +618,9 @@ class _WedgePlate extends StatelessWidget {
                       top: size.height * 0.39 - iconSize / 2,
                       width: iconSize,
                       height: iconSize,
-                      child: const Icon(
-                        Icons.gavel_rounded,
-                        color: Color(0xFFFFE1CE),
+                      child: Icon(
+                        wedgeFeature?.icon ?? Icons.gavel_rounded,
+                        color: const Color(0xFFFFE1CE),
                         size: iconSize,
                       ),
                     ),
@@ -616,14 +629,14 @@ class _WedgePlate extends StatelessWidget {
                       top: size.height * 0.52,
                       width: labelWidth,
                       height: 40,
-                      child: const FittedBox(
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Text(
-                              'دینی مسائل',
-                              style: TextStyle(
+                              displayTitle,
+                              style: const TextStyle(
                                 fontSize: 15,
                                 height: 1.2,
                                 fontWeight: FontWeight.w800,
@@ -631,8 +644,8 @@ class _WedgePlate extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'احکام و فتاویٰ',
-                              style: TextStyle(
+                              displaySubtitle,
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 height: 1.3,
                                 color: Color(0xFFFFD9C9),

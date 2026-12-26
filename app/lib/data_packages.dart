@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'store_edition.dart';
+
 /// One downloadable database described by `assets/database-manifest.json`.
 ///
 /// This file has no Flutter imports on purpose: the catalog is plain data so it
@@ -50,13 +52,21 @@ class DataCatalog {
 
   static const DataCatalog empty = DataCatalog(packages: [], baseUrls: []);
 
-  factory DataCatalog.fromJson(Map<String, dynamic> json) {
+  factory DataCatalog.fromJson(
+    Map<String, dynamic> json, {
+    bool playStoreEdition = kPlayStoreEdition,
+  }) {
     final rawPackages = json['databases'];
     final packages = <DataPackage>[];
     if (rawPackages is List) {
       for (final entry in rawPackages) {
         if (entry is Map) {
           final package = DataPackage.fromJson(Map<String, dynamic>.from(entry));
+          // The Play edition carries no fatawa downloads at all. Filtering
+          // here — at parse time, for bundled AND remotely refreshed
+          // manifests alike — is what guarantees a fatawa package can never
+          // reach the download manager on that edition.
+          if (playStoreEdition && package.source == 'fatwa') continue;
           if (package.key.isNotEmpty && package.fileName.isNotEmpty) packages.add(package);
         }
       }
@@ -80,13 +90,16 @@ class DataCatalog {
     );
   }
 
-  static DataCatalog parse(String raw) {
+  static DataCatalog parse(String raw, {bool? playStoreEdition}) {
     // A truncated or corrupt manifest must never take the app down: the caller
     // falls back to the bundled copy or to a fresh download.
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return empty;
-      return DataCatalog.fromJson(Map<String, dynamic>.from(decoded));
+      return DataCatalog.fromJson(
+        Map<String, dynamic>.from(decoded),
+        playStoreEdition: playStoreEdition ?? kPlayStoreEdition,
+      );
     } on FormatException {
       return empty;
     }

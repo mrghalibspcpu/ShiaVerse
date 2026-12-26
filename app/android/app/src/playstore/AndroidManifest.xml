@@ -1,0 +1,38 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Google Play edition removals (merged over src/main/AndroidManifest.xml).
+
+      Everything not listed here stays exactly as the direct-download build
+      declares it: INTERNET, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED,
+      VIBRATE and foreground location for prayer times / Qibla. Removed are
+      only the declarations Play restricts or that only the self-updater
+      needed:
+
+      * REQUEST_INSTALL_PACKAGES — the GitHub auto-updater's install flow.
+        Play forbids self-updating outside Play; this edition has none.
+      * SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM — Play requires a declaration
+        justifying exact alarms. Prayer reminders fall back to the ordinary
+        inexact while-idle alarm (see PrayerNotifications).
+      * USE_FULL_SCREEN_INTENT — restricted to calling/alarm apps with a
+        Play declaration. The heads-up prayer notification replaces it.
+      * ACCESS_BACKGROUND_LOCATION / FOREGROUND_SERVICE_LOCATION — pulled
+        in by location plugins for background fixes this app never uses;
+        prayer times and Qibla need foreground location only.
+      * The updater's download-complete receiver.
+
+      tools:node="remove" also strips these if a plugin manifest re-adds
+      them during the merge.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+
+    <application>
+        <receiver android:name=".AppUpdateReceiver" tools:node="remove" />
+    </application>
+</manifest>

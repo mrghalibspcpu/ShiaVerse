@@ -11,6 +11,7 @@ import 'device_profile.dart';
 import 'library_repository.dart';
 import 'models.dart';
 import 'reader_navigation.dart';
+import 'store_edition.dart';
 import 'screens/crescent_screen.dart';
 import 'screens/daily_study_screen.dart';
 import 'screens/data_screen.dart';
@@ -182,6 +183,10 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
   }
 
   Future<void> _checkForUpdates() async {
+    // No self-updater in the Play edition: Play delivers updates there.
+    // (AppUpdates.check() refuses as well; this keeps the dialogs and the
+    // polling timer from ever starting.)
+    if (kPlayStoreEdition) return;
     if (_checkingUpdate) return;
     _checkingUpdate = true;
     try {
@@ -425,18 +430,22 @@ class _ShiaLibraryAppState extends State<ShiaLibraryApp> with WidgetsBindingObse
             builder: (_) => XploreXtraScreen(library: _library),
           ))),
         ),
-        MoreFeature(
-          title: 'دینی مسائل',
-          subtitle: 'احکام و فتاویٰ — مراجعِ تقلید کے سوال و جواب',
-          icon: Icons.gavel_rounded,
-          color: const Color(0xFF7B4FD0),
-          onOpen: () => unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(
-            builder: (_) => FatawaCollectionScreen(
-              library: _library,
-              onOpenData: () => _homeShellKey.currentState?.openData(),
-            ),
-          ))),
-        ),
+        // دینی مسائل (fatawa) is direct-download edition only. In the Play
+        // edition this entry is absent and the Xplore wedge that carried it
+        // shows روزانہ مطالعہ instead (see ExploreScreen).
+        if (!kPlayStoreEdition)
+          MoreFeature(
+            title: 'دینی مسائل',
+            subtitle: 'احکام و فتاویٰ — مراجعِ تقلید کے سوال و جواب',
+            icon: Icons.gavel_rounded,
+            color: const Color(0xFF7B4FD0),
+            onOpen: () => unawaited(_navigatorKey.currentState?.push(MaterialPageRoute<void>(
+              builder: (_) => FatawaCollectionScreen(
+                library: _library,
+                onOpenData: () => _homeShellKey.currentState?.openData(),
+              ),
+            ))),
+          ),
       ];
 
   @override

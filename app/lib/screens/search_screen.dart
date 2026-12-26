@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_theme.dart';
 import '../library_repository.dart';
+import '../store_edition.dart';
 import '../models.dart';
 import '../text_utils.dart' show searchMatchRanges, searchSnippet;
 import '../reader_navigation.dart';
@@ -258,7 +259,9 @@ class _SearchScreenState extends State<SearchScreen> {
                     if (_controller.text.trim().isNotEmpty) _runSearch(_controller.text);
                   },
                 ),
-                for (final source in CorpusSource.values) ...[
+                for (final source in CorpusSource.values.where(
+                  (source) => !(kPlayStoreEdition && source == CorpusSource.fatwa),
+                )) ...[
                   const SizedBox(width: 8),
                   ChoiceChip(
                     label: Text(source.label),
@@ -373,9 +376,11 @@ class _SearchScreenState extends State<SearchScreen> {
         children: [
           Icon(Icons.manage_search, size: 58, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)),
           const SizedBox(height: 12),
-          const JustifiedText(
-            'قرآن، صحیفہ سجادیہ، فتاویٰ، دعائیں، نہج البلاغہ اور تمام کتبِ احادیث میں عربی و اردو عبارت تلاش کریں۔',
-            style: TextStyle(fontSize: 18),
+          JustifiedText(
+            kPlayStoreEdition
+                ? 'قرآن، صحیفہ سجادیہ، دعائیں، نہج البلاغہ اور تمام کتبِ احادیث میں عربی و اردو عبارت تلاش کریں۔'
+                : 'قرآن، صحیفہ سجادیہ، فتاویٰ، دعائیں، نہج البلاغہ اور تمام کتبِ احادیث میں عربی و اردو عبارت تلاش کریں۔',
+            style: const TextStyle(fontSize: 18),
           ),
           const SizedBox(height: 6),
           ValueListenableBuilder<IndexBuildState>(

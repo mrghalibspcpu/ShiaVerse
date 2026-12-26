@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data_packages.dart';
+import 'store_edition.dart';
 
 const String kCatalogAsset = 'assets/database-manifest.json';
 const String kCompiledDataBaseUrl = String.fromEnvironment('SHIA_DATA_BASE_URL');
@@ -194,6 +195,11 @@ class DataInstaller {
     DataPackage package, {
     void Function(DataProgress progress)? onProgress,
   }) async {
+    // Defense in depth for the Play edition: the catalog parser already
+    // drops fatawa packages, but no caller may fetch one even by mistake.
+    if (kPlayStoreEdition && package.source == 'fatwa') {
+      throw const DataInstallException('یہ کتاب اس ایڈیشن میں دستیاب نہیں۔');
+    }
     await directory.create(recursive: true);
     if (package.key == 'quran' || package.key == 'sahifa_fatimiyya' || package.key == 'athna_ashari_encyclopedia') {
       final suffix = package.key == 'athna_ashari_encyclopedia' ? '.gz' : '';
@@ -261,7 +267,10 @@ class DataInstaller {
     final done = <String>[];
     final failures = <String>[];
     Object? firstError;
-    for (final package in packages) {
+    final eligible = kPlayStoreEdition
+        ? packages.where((package) => package.source != 'fatwa')
+        : packages;
+    for (final package in eligible) {
       if (_cancelled) break;
       if (isInstalled(package)) {
         done.add(package.key);

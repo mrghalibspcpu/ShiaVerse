@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../astro/prayer_calculator.dart';
+import '../store_edition.dart';
 import 'alerts.dart';
 
 /// One native alarm, expressed as an absolute UTC instant. Prayer times in the
@@ -175,19 +176,24 @@ class PrayerNotifications {
       if (android != null) {
         final result = await android.requestNotificationsPermission();
         if (result == false) return false;
-        try {
-          final exact = await android.canScheduleExactNotifications();
-          if (exact != true) await android.requestExactAlarmsPermission();
-        } catch (_) {
-          // Android versions/devices without the exact-alarm settings panel
-          // still receive the inexact scheduled prayer reminders.
-        }
-        // Android 14+ lets the user approve alarm-style full-screen alerts.
-        // If denied, the normal high-priority notification still works.
-        try {
-          await android.requestFullScreenIntentPermission();
-        } catch (_) {
-          // Unsupported on some Android versions or devices.
+        // The Play edition declares neither SCHEDULE_EXACT_ALARM nor
+        // USE_FULL_SCREEN_INTENT, so it must never ask for them: reminders
+        // there use the ordinary inexact alarm + heads-up notification.
+        if (!kPlayStoreEdition) {
+          try {
+            final exact = await android.canScheduleExactNotifications();
+            if (exact != true) await android.requestExactAlarmsPermission();
+          } catch (_) {
+            // Android versions/devices without the exact-alarm settings panel
+            // still receive the inexact scheduled prayer reminders.
+          }
+          // Android 14+ lets the user approve alarm-style full-screen alerts.
+          // If denied, the normal high-priority notification still works.
+          try {
+            await android.requestFullScreenIntentPermission();
+          } catch (_) {
+            // Unsupported on some Android versions or devices.
+          }
         }
         return true;
       }
@@ -249,7 +255,8 @@ class PrayerNotifications {
       await _cancelPrayerReminders();
       if (!enabled) return;
 
-      final exact = await _android?.canScheduleExactNotifications() ?? false;
+      final exact = !kPlayStoreEdition &&
+          (await _android?.canScheduleExactNotifications() ?? false);
       final scheduleMode = exact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle;
@@ -268,7 +275,7 @@ class PrayerNotifications {
           importance: Importance.max,
           priority: Priority.high,
           category: AndroidNotificationCategory.alarm,
-          fullScreenIntent: soundEnabled,
+          fullScreenIntent: soundEnabled && !kPlayStoreEdition,
           playSound: soundEnabled,
           sound: soundEnabled
               ? RawResourceAndroidNotificationSound(soundMode.rawResource)
