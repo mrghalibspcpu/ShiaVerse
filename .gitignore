@@ -70,3 +70,6 @@ docs/assets-src/*_raw.jpg
 # assets/athna_ashari_encyclopedia.db.gz; the ZIP is only the builder's input.
 google_drive/
 assets/khamenei_urdu_fatawa.sqlite
+
+# local Play upload key material — never commit
+play-upload-key/
