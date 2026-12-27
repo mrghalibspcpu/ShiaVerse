@@ -676,12 +676,13 @@ jobs:
           gh release edit "$tag" --notes-file build/apk-release/notes.md
           echo "::notice title=Play Store bundle::$base-playstore.aab size=$size sha256=$sha"
 
-      # A phone-installable build of the Play edition, uploaded as a workflow
-      # artifact ONLY — never as a release asset. It exists so the owner can
-      # verify on a real phone that the Play edition really has no recitation
-      # section, no fatawa downloads and no self-updater. It must never be
-      # published under a release asset named ShiaVerse-<version>.apk: that
-      # exact name is what the 1.35.x in-app updater looks for.
+      # A phone-installable build of the Play edition, so the owner can verify
+      # on a real phone that it has no recitation section, no fatawa downloads
+      # and no self-updater. Published as a release asset ONLY under the name
+      # ShiaVerse-<version>-playstore-test.apk (plus a workflow artifact):
+      # the 1.35.x in-app updater looks for exactly ShiaVerse-<version>.apk,
+      # so the -playstore-test name is invisible to it and can never be
+      # offered as an update to 1.35.x installs.
       - name: Build the Play edition test APK
         working-directory: app
         shell: bash
@@ -701,7 +702,7 @@ jobs:
             echo "### Play edition test APK"
             echo "- file: \`ShiaVerse-${version%%+*}-playstore-test.apk\` ($(stat -c%s "$file") bytes)"
             echo "- sha-256: \`$sha\`"
-            echo "- The Play edition on a phone: no recitation section, no fatawa downloads, no self-updater. Test artifact only — not for APKPure, not a release asset."
+            echo "- The Play edition on a phone: no recitation section, no fatawa downloads, no self-updater. Test build only — not for APKPure; published under its -playstore-test name."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the Play edition test APK
@@ -711,6 +712,32 @@ jobs:
           path: build/playstore-test/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Direct-download link for the same Play-edition test APK (the artifact
+      # above expires; the release asset does not). Safe name only — see the
+      # comment on the build step.
+      - name: Publish the Play edition test APK
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | tr -d '\r')
+          tag="app-v${version%%+*}"
+          base="ShiaVerse-${version%%+*}"
+          file="build/playstore-test/$base-playstore-test.apk"
+          test -f "$file"
+          size=$(stat -c%s "$file")
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          echo "$base-playstore-test.apk $size bytes $sha"
+          gh release upload "$tag" "$file" --clobber
+          if [ -f build/apk-release/notes.md ]; then
+            {
+              echo "- Play edition TEST apk (no recitation, no fatawa, no self-updater): \`$base-playstore-test.apk\` ($size bytes), sha-256 \`$sha\` — install on a phone to verify the Play edition; not an APKPure update."
+            } >> build/apk-release/notes.md
+            gh release edit "$tag" --notes-file build/apk-release/notes.md
+          fi
+          echo "::notice title=Play edition test APK::$base-playstore-test.apk size=$size sha256=$sha"
 
       # The same APK inside a zip, published next to it: some phones and
       # messengers refuse to download or forward a bare .apk file.
